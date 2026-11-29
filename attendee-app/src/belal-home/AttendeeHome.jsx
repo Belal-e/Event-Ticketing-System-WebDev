@@ -1,4 +1,3 @@
-import React, { useState } from "react";
 import "../shared/global.css";
 import "./AttendeeHome.css";
 
@@ -74,7 +73,7 @@ const EVENT_SECTIONS = [
   },
 ];
 
-function Navbar({ userAvatar }) {
+function Navbar({ userAvatar, onOpenEvents }) {
   return (
     <header className="navbar">
       <div className="brand">
@@ -88,15 +87,19 @@ function Navbar({ userAvatar }) {
 
       <nav className="nav-pills">
         <button className="nav-btn active">Home</button>
-        <button className="nav-btn">Events</button>
+        <button className="nav-btn" onClick={() => onOpenEvents("all")}>
+          Events
+        </button>
         <button className="nav-btn">Tickets</button>
-        <button className="nav-btn">🔍</button>
+        <button className="nav-btn" onClick={() => onOpenEvents("all")}>
+          🔍
+        </button>
       </nav>
     </header>
   );
 }
 
-function HeroBanner({ userName, activeCategory, onSelectCategory }) {
+function HeroBanner({ userName, onOpenCategory }) {
   return (
     <section className="hero-card">
       <div className="hero-left">
@@ -105,26 +108,17 @@ function HeroBanner({ userName, activeCategory, onSelectCategory }) {
       </div>
 
       <div className="hero-right">
-        <button
-          className={activeCategory === "concerts" ? "cat-btn selected" : "cat-btn"}
-          onClick={() => onSelectCategory("concerts")}
-        >
+        <button className="cat-btn" onClick={() => onOpenCategory("concerts")}>
           <span>Search Concerts</span>
           <span>🎤</span>
         </button>
 
-        <button
-          className={activeCategory === "sports" ? "cat-btn selected" : "cat-btn"}
-          onClick={() => onSelectCategory("sports")}
-        >
+        <button className="cat-btn" onClick={() => onOpenCategory("sports")}>
           <span>Search Sports</span>
           <span>⚽</span>
         </button>
 
-        <button
-          className={activeCategory === "standup" ? "cat-btn selected" : "cat-btn"}
-          onClick={() => onSelectCategory("standup")}
-        >
+        <button className="cat-btn" onClick={() => onOpenCategory("standup")}>
           <span>Search Stand-up</span>
           <span>🎙️</span>
         </button>
@@ -173,39 +167,30 @@ function CategorySection({ section, onViewAll }) {
 }
 
 export default function AttendeeHome() {
-  const [selectedCategory, setSelectedCategory] = useState("all");
-
-  function handleCategoryClick(categoryId) {
-    if (selectedCategory === categoryId) {
-      setSelectedCategory("all");
-    } else {
-      setSelectedCategory(categoryId);
-    }
+  function handleOpenEvents(category) {
+    // TODO: Wire up to Ziad's All Events route once React Router is added
+    // Example: navigate(`/events?category=${category}`);
+    console.log("Navigate to All Events with filter:", category);
   }
-
-  const visibleSections = EVENT_SECTIONS.filter((section) => {
-    if (selectedCategory === "all") {
-      return true;
-    }
-    return section.id === selectedCategory;
-  });
 
   return (
     <div className="page-wrapper">
-      <Navbar userAvatar="https://placehold.co/60x60/111111/FFFFFF?text=LH" />
+      <Navbar
+        userAvatar="https://placehold.co/60x60/111111/FFFFFF?text=LH"
+        onOpenEvents={handleOpenEvents}
+      />
 
       <main className="content-container">
         <HeroBanner
           userName="Lewis"
-          activeCategory={selectedCategory}
-          onSelectCategory={handleCategoryClick}
+          onOpenCategory={handleOpenEvents}
         />
 
-        {visibleSections.map((section) => (
+        {EVENT_SECTIONS.map((section) => (
           <CategorySection
             key={section.id}
             section={section}
-            onViewAll={() => setSelectedCategory("all")}
+            onViewAll={() => handleOpenEvents(section.id)}
           />
         ))}
 
