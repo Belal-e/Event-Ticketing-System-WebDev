@@ -1,0 +1,15 @@
+name: Discord
+on:
+  push:
+    branches: [main]
+permissions: {}
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          W: ${{ secrets.WEBHOOK }}
+          T: ${{ github.repository }}
+          D: "**@${{ github.actor }}**: ${{ github.event.head_commit.message }}"
+          U: ${{ github.event.head_commit.url }}
+        run: jq -n --arg t "$T" --arg d "$D" --arg u "$U" '{embeds:[{title:$t,description:$d,url:$u,color:41371}]}' | curl -fsS -H "Content-Type: application/json" -d @- "$W"
