@@ -1,6 +1,8 @@
 import { useNavigate } from "react-router";
 import "../shared/global.css";
+import "../shared/Components";
 import "./AttendeeHome.css";
+import Navbar from "../shared/Components";
 
 const EVENT_SECTIONS = [
   {
@@ -74,31 +76,7 @@ const EVENT_SECTIONS = [
   },
 ];
 
-function Navbar({ userAvatar, onOpenEvents }) {
-  return (
-    <header className="navbar">
-      <div className="brand">
-        <span className="brand-icon">🎟️</span>
-        <h2>Tickety</h2>
-      </div>
 
-      <div className="avatar-badge">
-        <img src={userAvatar} alt="User Avatar" />
-      </div>
-
-      <nav className="nav-pills">
-        <button className="nav-btn active">Home</button>
-        <button className="nav-btn" onClick={() => onOpenEvents("all")}>
-          Events
-        </button>
-        <button className="nav-btn">Tickets</button>
-        <button className="nav-btn" onClick={() => onOpenEvents("all")}>
-          🔍
-        </button>
-      </nav>
-    </header>
-  );
-}
 
 function HeroBanner({ userName, onOpenCategory }) {
   return (
@@ -186,10 +164,9 @@ export default function AttendeeHome() {
   return (
     <div className="page-wrapper">
       <Navbar
-        userAvatar="https://placehold.co/60x60/111111/FFFFFF?text=LH"
+        userAvatar={"https://placehold.co/60x60/111111/FFFFFF?text=LH"}
         onOpenEvents={handleOpenEvents}
       />
-
       <main className="content-container">
         <HeroBanner
           userName="Lewis"
