@@ -1,0 +1,170 @@
+#body{
+    display: flex;
+    flex-direction: column;
+    width: fit-content;
+    margin-left: 500px;
+}
+
+
+#page_name{
+    display:flex;
+    flex-direction: row;
+    align-items: center;
+    
+    gap: 20px;
+    button{
+        width: 61px;
+        height: 61px;
+        border-radius: 296px;
+        img{
+            width: 25px;
+            height: 25px;
+        }
+    }
+}
+
+
+/*
+Splitter
+*/
+
+.splitter{
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    img{
+        width: 40px;
+        height: 40px;
+    }
+}
+
+
+
+
+
+/*
+Filter style
+*/
+
+.filter_div{
+    display: flex;
+    flex-direction: row;
+    gap: 10px;
+    margin-top: 20px;
+    margin-bottom: 20px;
+}
+
+.filter{
+    background-color: rgb(217,217,217,0.5);
+    width:200px;
+    height: 30px;
+    border-radius: 41px;
+    /*Replace drop down arrow with filter icon
+    
+    will implement later
+    
+    */
+
+    /*
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+    */
+
+}
+
+#Upcoming_Events{
+    margin-top: 30px;
+}
+
+
+/*
+Event Card
+*/
+.event_card{
+    display: grid;
+    grid-template-columns:250px auto;
+    background-color:rgba(127, 162, 205, 0.2);
+    width: 620px;
+    padding: 15px;
+    border-radius: 50px;
+    margin-top: 20px;
+    margin-bottom: 20px;
+    border-style: solid;
+    border-width: 2px;
+    img{
+        margin: 0;
+        width: 200px;
+        height: 200px;
+        border-radius: 30px;
+    }    
+}
+
+
+
+/*
+Upcoming event card style
+*/
+
+#Event_details{
+    display: flex;
+    flex-direction: column;
+    gap: 0px;
+    margin: 5px;
+    h1,h2,h3{
+        margin: 0;
+    }
+}
+
+#seat_details{
+    display: flex;
+    flex-direction: row;
+    margin-bottom: auto;
+    margin: 0;
+}
+
+#Days_left_frame{
+    border-radius: 51px;
+    background-color: #89ADED;
+    width: 200px;
+    height: 50px;
+    text-align: center;
+    align-content: center;
+    margin-left: 152px;
+    margin-top: auto;
+    margin-bottom: 0;
+}
+
+#Days_left{
+    align-content:flex-end;
+    margin-top: auto;
+    margin-bottom: 0;
+}
+
+
+/*
+Previous Event card
+*/
+
+
+#Finished_event_card{
+    background-color:rgb(0,0,0,0.2)
+}
+
+/*
+Star style
+*/
+
+#Star_Rating{
+    display: flex;
+    flex-direction: row;
+    margin-left: auto;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-top: auto;
+    img{
+        width: 40px;
+        height: 50px;
+    }
+
+}
