@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router";
 import "../shared/global.css";
 import "./AttendeeHome.css";
 
@@ -166,11 +167,20 @@ function CategorySection({ section, onViewAll }) {
   );
 }
 
+
 export default function AttendeeHome() {
+  const navigate = useNavigate();
+
   function handleOpenEvents(category) {
     // TODO: Wire up to Ziad's All Events route once React Router is added
     // Example: navigate(`/events?category=${category}`);
     console.log("Navigate to All Events with filter:", category);
+  }
+
+  function handle_logout(){
+    //Logout handling
+
+    navigate('/login');
   }
 
   return (
@@ -195,7 +205,7 @@ export default function AttendeeHome() {
         ))}
 
         <footer className="page-footer">
-          <button className="logout-btn">Log out</button>
+          <button className="logout-btn" onClick={handle_logout}>Log out</button>
         </footer>
       </main>
     </div>

@@ -1,0 +1,112 @@
+.auth-panel{
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: min(70%, 720px);
+    height: 720px;
+    margin: 0 auto;
+    padding: clamp(16px, 2vw, 24px);
+    border: outset;
+    border-radius: 25px;
+    position: relative;
+    z-index: 1;
+}
+
+.auth-panel h1{
+    align-self: center;
+    background-color: transparent;
+}
+
+.auth-panel a{
+    align-self: center;
+    opacity: 75%;
+    color: dodgerblue;
+}
+
+.auth-form{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1;
+    width: 100%;
+    justify-content: space-around;
+    margin: 10px;
+}
+
+.auth-form button{
+    font-family: inherit;
+    font-size: 1.25rem;
+    border-radius: 28px;
+    height: 50px;
+    width: 150px;
+    background-color: rgba(101, 180, 255, 1);
+    transition: background-color 0.3s ease;
+}
+
+.auth-form button:hover{
+    background-color: rgba(81, 160, 235, 1);
+}
+
+.auth-inputs{
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    width: 100%;
+    box-sizing: border-box;
+    gap: 10px;
+    margin: 10px 0;
+}
+
+.auth-input-label, .auth-email-input-label{
+    display: flex;
+    flex-direction: column;
+    margin: 10px 20px;
+}
+
+
+
+.auth-input-label h3, .auth-email-input-label h3 {
+    padding-left: 10px;
+    margin-bottom: 0;
+    margin-top: 0;
+    font-family: inherit;
+}
+
+.auth-input-label input, .auth-email-input-label input{
+    border-radius: 41px;
+    padding: 4px 10px;
+    height: 20px;
+    background-color: rgba(217, 217, 217, 0.5);
+    opacity: 1;
+    box-shadow: 0 4px 15px 4px rgba(0, 0, 0, 0.25);
+    transition: background-color 0.3s ease;
+}
+
+.auth-input-label input:focus, .auth-email-input-label input:focus{
+    outline: none;
+    background-color: rgba(197, 197, 197, 0.5);
+}
+
+.auth-input-label input:hover, .auth-email-input-label input:hover{
+    background-color: rgba(197, 197, 197, 0.5);
+}
+
+.auth-email-input-label input{
+    width: 300px;
+}
+
+.band1, .band2 {
+    position: absolute;
+    top: 15%;
+    left: -10%;
+    width: 120%;
+    height: 200px;
+    background-color: #d7e8ee;
+    transform: rotate(-8deg);
+    z-index: 0;
+    pointer-events: none;
+}
+
+.band2{
+    top: 50%;
+}
