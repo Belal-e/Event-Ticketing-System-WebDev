@@ -18,12 +18,8 @@
   background-color: #ffffff;
   min-height: 100vh;
   position: relative;
-  overflow-x: hidden;
+  overflow: hidden;
   width: 100;
-}
-
-.page-wrapper .page-wrapper{
-  min-height: calc(100vh - 49px);
 }
 
 .navbar {

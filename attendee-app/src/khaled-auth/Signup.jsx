@@ -1,5 +1,6 @@
 import {Navbar, Footer} from "./common_components"
 import {Link, useNavigate} from "react-router";
+import { createNewUser } from "../../api";
 
 function Signup_body(){
     const navigate = useNavigate()
@@ -10,19 +11,12 @@ function Signup_body(){
         const formData = new FormData(form);
         const data = Object.fromEntries(formData);
 
-        form.reset();
-        navigate('/login')
+        const response = await createNewUser(data);
 
-        //Awaiting Backend
-        // const response = await fetch('/attendee', {
-        //     method: 'POST',
-        //     headers: { 'Content-Type': 'application/json' },
-        //     body: JSON.stringify(data),
-        // });
-
-        // if (response = "ok"){
-        //     form.reset();
-        // }
+        if (response.ok){
+            form.reset();
+            navigate('/login')
+        }
     }
 
     return(<main className = "auth-panel">
@@ -41,7 +35,7 @@ function Signup_body(){
             <label className = "auth-email-input-label">
                     <h3>Email Address</h3>
                     <input type = "email" name = "email" required /> 
-                </label>
+            </label>
             <button type = "submit"><b>Sign up</b></button>
         </form>
         <Link to="/login">Already have an account? Login!</Link>
@@ -50,13 +44,13 @@ function Signup_body(){
 
 
 export default function Signup(){
-    return (<div className = "page-wrapper">
-                    <div className = "page-wrapper">
-                        <Navbar/>
-                        <div className="band1"></div>
-                        <div className="band2"></div>
-                        <Signup_body/>
-                    </div>
-                    <Footer/>
-                </div>);
+    return (<>
+                <div className = "page-wrapper">
+                    <Navbar/>
+                    <div className="band1"></div>
+                    <div className="band2"></div>
+                    <Signup_body/>
+                </div>
+                {/* <Footer/> */}
+            </>);
 }

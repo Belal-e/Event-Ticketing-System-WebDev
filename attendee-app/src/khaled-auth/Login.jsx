@@ -1,5 +1,6 @@
 import {Navbar, Footer} from "./common_components"
 import {Link, useNavigate} from "react-router";
+import { validateUser } from "../../api";
 
 function Login_body(){
     const navigate = useNavigate()
@@ -10,19 +11,12 @@ function Login_body(){
         const formData = new FormData(form);
         const data = Object.fromEntries(formData);
 
-        form.reset();
-        navigate('/attendee-homepage')
+        const response = await validateUser(data);
 
-        //Awaiting Backend
-        // const response = await fetch('/attendee', {
-        //     method: 'POST',
-        //     headers: { 'Content-Type': 'application/json' },
-        //     body: JSON.stringify(data),
-        // });
-
-        // if (response = "ok"){
-        //     form.reset();
-        // }
+        if(response.ok){
+            form.reset();
+            navigate('/attendee-homepage')
+        }
     }
 
     return(<main className = "auth-panel">
@@ -45,13 +39,13 @@ function Login_body(){
 }
 
 export default function Login(){
-    return (<div className = "page-wrapper">
+    return (<>
                 <div className = "page-wrapper">
                     <Navbar/>
                     <div className="band1"></div>
                     <div className="band2"></div>
                     <Login_body/>
                 </div>
-                <Footer/>
-            </div>);
+                {/* <Footer/> */}
+            </>);
 }
