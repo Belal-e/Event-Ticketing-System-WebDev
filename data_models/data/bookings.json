@@ -1,0 +1,47 @@
+
+[
+    {
+        "_id": "BKG001",
+        "userId": "USR003",
+        "eventId": "EVT001",
+        "quantity": 2,
+        "totalPrice": 1000,
+        "bookingDate": "2026-11-20T12:30:00Z",
+        "status": "Confirmed",
+        "paymentStatus": "Paid",
+        "ticketCode": "TKT-TECH-001"
+    },
+    {
+        "_id": "BKG002",
+        "userId": "USR004",
+        "eventId": "EVT002",
+        "quantity": 3,
+        "totalPrice": 1050,
+        "bookingDate": "2026-11-21T15:00:00Z",
+        "status": "Confirmed",
+        "paymentStatus": "Paid",
+        "ticketCode": "TKT-MUSIC-002"
+    },
+    {
+        "_id": "BKG003",
+        "userId": "USR003",
+        "eventId": "EVT003",
+        "quantity": 1,
+        "totalPrice": 250,
+        "bookingDate": "2026-11-22T17:00:00Z",
+        "status": "Pending",
+        "paymentStatus": "Unpaid",
+        "ticketCode": "TKT-SPORT-003"
+    },
+    {
+        "_id": "BKG004",
+        "userId": "USR004",
+        "eventId": "EVT001",
+        "quantity": 1,
+        "totalPrice": 500,
+        "bookingDate": "2026-11-23T10:00:00Z",
+        "status": "Confirmed",
+        "paymentStatus": "Paid",
+        "ticketCode": "TKT-TECH-004"
+    }
+]

@@ -1,5 +1,6 @@
 import OrganizerHome from "./fares-org-home/OrganizerHome";
 import AddEvent from './khaled-new-event/Addevent'
+
 import {Routes, Route} from "react-router";
 
 
@@ -9,6 +10,7 @@ export default function App() {
       <Routes>
         <Route path = "/" element={<OrganizerHome/>}></Route>
         <Route path='/add-event' element={<AddEvent/>}></Route>
+        <Route path='/events/:eventId/edit' element={<EditEvent/>}></Route>
       </Routes>
   );
 }
