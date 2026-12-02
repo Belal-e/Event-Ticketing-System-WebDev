@@ -170,10 +170,11 @@ export default function OrganizerHome() {
   }
 
     function handleNewEvent() {
-    console.log("Create new event");
+    navigate('/add-event')
   }
 
   function handle_logout(){
+    console.log("Not implemented");
     navigate('/login');
   }
 

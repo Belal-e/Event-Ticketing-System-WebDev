@@ -64,10 +64,10 @@
 
 /* Hero Card */
 .hero-card {
-  background: linear-gradient(135deg, var(--color-bright-pink), var(--color-deep-purple) 60%, #1a0826);
+  background: linear-gradient(180deg, #f0f2f7, #d1d3d6);
   border-radius: 24px;
   padding: 28px;
-  color: #ffffff;
+  color: #1a0826;
   display: flex;
   justify-content: space-between;
   align-items: stretch;
@@ -154,7 +154,8 @@
 
 .view-all-btn {
   background: #ede9ee;
-  border: 1px solid #d2ccd4;
+  border: 1px solid #909296;
+  color: #000000;
   border-radius: 999px;
   padding: 6px 16px;
   font-family: inherit;
@@ -250,6 +251,7 @@
 
 .logout-btn {
   background: #d8cfd3;
+  color:#000000;
   border: none;
   border-radius: 999px;
   padding: 10px 32px;
