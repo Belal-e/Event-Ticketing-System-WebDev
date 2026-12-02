@@ -15,7 +15,6 @@ const events: Event[] = eventsData as Event[];
 // Array of favorites (one record per user and event)
 const favorites: Favorite[] = favoritesData as Favorite[];
 
-// Temporary: replace with the logged-in user once login is added (null = guest)
 const currentUser = usersData.find((user) => user._id === "USR003") ?? null;
 
 // Only attendees (Customers) can save favorite events

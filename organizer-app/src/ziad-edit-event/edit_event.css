@@ -182,3 +182,11 @@
 .savebtn.deletebtn:active{
     background-color: #E53935FF;
 }
+
+.time-colon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 18px;
+}
