@@ -6,6 +6,8 @@
 }
 
 
+
+
 #page_name{
     display:flex;
     flex-direction: row;
@@ -20,6 +22,10 @@
             width: 25px;
             height: 25px;
         }
+    }
+    button:hover{
+        background: linear-gradient(135deg, var(--color-bright-pink), var(--color-deep-purple) 60%, #1a0826)
+        
     }
 }
 
@@ -59,6 +65,12 @@ Filter style
     width:200px;
     height: 30px;
     border-radius: 41px;
+    font-family: "Google Sans Flex";
+    font-size: large;
+
+    option{
+        font-family: "Google Sans Flex";
+    }
     /*Replace drop down arrow with filter icon
     
     will implement later
@@ -73,6 +85,20 @@ Filter style
 
 }
 
+
+.filter:hover{
+    background: linear-gradient(135deg, var(--color-bright-pink), var(--color-deep-purple) 60%, #1a0826);
+    color: white;
+    option{
+        color:black
+    }
+}
+
+
+
+
+
+
 #Upcoming_Events{
     margin-top: 30px;
 }
@@ -81,6 +107,7 @@ Filter style
 /*
 Event Card
 */
+
 .event_card{
     display: grid;
     grid-template-columns:250px auto;
@@ -98,6 +125,10 @@ Event Card
         height: 200px;
         border-radius: 30px;
     }    
+}
+
+.event_card:hover{
+    border-color: purple;
 }
 
 
@@ -166,5 +197,12 @@ Star style
         width: 40px;
         height: 50px;
     }
+}
 
+
+.rating_star{
+    cursor: pointer;
+}
+.rating_star:hover{
+    transform: translateY(-10px);
 }

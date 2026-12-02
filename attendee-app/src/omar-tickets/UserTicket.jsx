@@ -2,9 +2,12 @@ import './UserTicket.css'
 import Navbar from '../shared/Components';
 import '../shared/global.css'
 import { useNavigate } from 'react-router';
+
+
 //test data
 import FootballImg from './fake_Assets/Football_img.jpg';
 import f1img from './fake_Assets/F1_img.png';
+import concertimg from './fake_Assets/TheWeekend_img.png';
 
 
 
@@ -66,11 +69,10 @@ function Finished_event_card({finished_event}){
                     {
                         [1, 2, 3, 4, 5].map(star => {
                             if(star <= rating){
-                                
-                                return <img src={RatedStar} onClick={()=>SetRating(star)}></img>
+                                return <img className='rating_star' src={RatedStar} onClick={()=>SetRating(star)}></img>
                             }
                             else{
-                                return <img src={EmptyStar} onClick={()=>SetRating(star)}></img>
+                                return <img className='rating_star' src={EmptyStar} onClick={()=>SetRating(star)}></img>
                             }
                         })
                     }
@@ -100,26 +102,53 @@ export default function UserTicket(
         
 
         //split tickets to upcoming and done will be implemented when database and api's are set up
-
-
         
-        const event_football = {
-            poster_img: FootballImg,
-            event_title: 'Al Ahly v Zamalek FC',
-            no_seats: 3,
-            seat_type: 'Category A',
-            category:'Sports',
-            days_left: '5 days'
-        }
+        const upcoming_events = 
+        [
+            {
+                poster_img: FootballImg,
+                event_title: 'Al Ahly v Zamalek FC',
+                no_seats: 3,
+                seat_type: 'Category A',
+                category:'Sport',
+                days_left: '5 days'
+            },
+            {
+                poster_img: f1img,
+                event_title: 'Abu Dhabi Grand Prix',
+                no_seats: 5,
+                seat_type: 'Grandstand',
+                category:'Racing',
+                days_left: '2 days'
+            }
 
-        const event_football_finished = {
-            poster_img: f1img,
-            event_title: 'Abu Dhabi Grand Prix',
-            no_seats: 5,
-            seat_type: 'Grandstand',
-            category:'Racing',
-            rating: 0
-        }
+        ]
+
+        const previous_events = 
+        [
+            {
+                poster_img: FootballImg,
+                event_title: 'Al Ahly v Zamalek FC',
+                no_seats: 3,
+                seat_type: 'Category A',
+                category:'Sport',
+                rating:3
+            },
+            {
+                poster_img: concertimg,
+                event_title: 'The Weeknd',
+                no_seats: 1,
+                seat_type: 'Front Seats',
+                category:'Concert',
+                rating:4
+            }
+
+        ]
+
+        //filter usestate
+        const [category_filter_upcoming,set_Category_Filter_upcoming] = useState("All")
+        const [days_filter_upcoming,set_days_Filter] = useState("Days")
+        const [category_filter_previous,set_Category_Filter_previous] = useState("All")
         
         const navigation = useNavigate()
         
@@ -129,26 +158,24 @@ export default function UserTicket(
         <>
             {/*Fixed header with Website logo and options*/}
             <Navbar 
-            userAvatar={"https://placehold.co/60x60/111111/FFFFFF?text=LH"} 
-            
+            userAvatar={"https://placehold.co/60x60/111111/FFFFFF?text=LH"}
             />
 
             <div id="body"> {/*this div is temp*/}
 
                 {/*page name*/}
                 <div id="page_name">
-                    <button
+
+                    {/*Go back button*/}
+                    <button style={{cursor: 'pointer'}}
                     onClick={
                         ()=>{
-                            
                             navigation("/attendee-homepage")
                         }
-                    }
-                    
-                    
-                    >
+                    }>
                         <img src={back_btn}></img>
                     </button>
+
                     <h1 className='title'>Your Tickets</h1>
                 </div>
 
@@ -157,13 +184,31 @@ export default function UserTicket(
 
                 {/*Filter for upcoming events*/}
                 <div className="filter_div">
-                    <select className="filter"></select>
-                    <select className="filter"></select>
+                    <select className="filter" onChange={e => set_Category_Filter_upcoming(e.target.value)}>
+                        <option value="All">All</option>
+                        <option value="Sport">Sport</option>
+                        <option value="Racing">Racing</option>
+                    </select>
+                    
+                    {/* <select className="filter">
+                        <select className="filter" onChange={e => set_days_Filter(e.target.value)}>
+                        <option value="Days">Days</option>
+                        <option value="5">5 Days</option>
+                        <option value="3">3 Days</option>
+                    </select>
+                    </select> */}
+
                 </div>
 
                 {/*Upcoming Event cards*/}
                 
-                <Upcoming_event_card upcoming_event={event_football} />
+                {
+                    upcoming_events.map(event=>{
+                    if((category_filter_upcoming == event.category || category_filter_upcoming == "All"))
+                        return <Upcoming_event_card upcoming_event={event} />
+                    })
+                }
+                
                 
 
                 <div className='splitter'>
@@ -175,12 +220,20 @@ export default function UserTicket(
                 
                 {/*Filter for finished events*/}
                 <div className="filter_div">
-                    <select className="filter"></select>
+                    <select className="filter" onChange={e => set_Category_Filter_previous(e.target.value)}>
+                        <option value="All">All</option>
+                        <option value="Sport">Sport</option>
+                        <option value="Racing">Racing</option>
+                    </select>
                 </div>
 
-
-
-                <Finished_event_card finished_event={event_football_finished} />
+                {
+                    previous_events.map(event =>{
+                        if((category_filter_previous == event.category || category_filter_previous == "All")){
+                            return <Finished_event_card finished_event={event} />
+                        }
+                    } )
+                }
                 
                 
             

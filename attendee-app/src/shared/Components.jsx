@@ -16,11 +16,18 @@ export default function Navbar({ userAvatar, onOpenEvents }) {
       </div>
 
       <nav className="nav-pills">
-        <button className="nav-btn active">Home</button>
+        <button className="nav-btn active" onClick={()=>navigate("/attendee-homepage")}>Home</button>
         <button className="nav-btn" onClick={() => onOpenEvents("all")}>
           Events
         </button>
-        <button className="nav-btn" onClick={()=>{navigate("/attendee-homepage/UserTicket")}}>Tickets</button>
+        <button className="nav-btn" onClick={
+          ()=>{
+            navigate("/attendee-homepage/UserTicket")
+        }
+      
+      
+      
+      }>Tickets</button>
         <button className="nav-btn" onClick={() => onOpenEvents("all")}>
           🔍
         </button>
