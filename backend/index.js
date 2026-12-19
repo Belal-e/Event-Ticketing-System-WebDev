@@ -1,7 +1,12 @@
-import express from 'express'
+import express, { json } from 'express'
 import argon2 from 'argon2'
+import cors from 'cors'
+import UserTicket_Router from './UserTickets_Endpoints.js';
+import {Database_Connect} from './Database_Connection.js';
 const app = express();
 app.use(express.json());
+app.use(cors());
+app.use('/UserTicket',UserTicket_Router) //router for UserTickets
 
 const HASH_OPTIONS = {
     type: argon2.argon2d,
@@ -73,4 +78,5 @@ app.post("/login", async (req, res) => {
 
 app.listen(3000, () => {
     console.log("Server listening on http://localhost:3000");
+    //Database_Connect();
 });

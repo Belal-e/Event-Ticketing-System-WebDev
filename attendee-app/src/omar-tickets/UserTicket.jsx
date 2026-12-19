@@ -2,13 +2,8 @@ import './UserTicket.css'
 import Navbar from '../shared/Components';
 import '../shared/global.css'
 import { useNavigate } from 'react-router';
-
-
-//test data
-import FootballImg from './fake_Assets/Football_img.jpg';
-import f1img from './fake_Assets/F1_img.png';
-import concertimg from './fake_Assets/TheWeekend_img.png';
-
+import { Load_Tickets, Rating, Event_Update } from './Api_Ticket_Call';
+import { useState, useEffect } from 'react';
 
 
 //assets
@@ -16,13 +11,41 @@ import RatedStar from './assets/Rated Star.svg';
 import EmptyStar from './assets/Empty Star.svg';
 import Ticket_icon from './assets/Ticket_icon.png';
 import back_btn from '../assets/back arrow.png';
-import { useState } from 'react';
+
+
+
+
+let User_id; //this will hold user ID
+
 
 
 
 //Creates card for an upcoming event
-function Upcoming_event_card({upcoming_event}){
-    return(
+function Upcoming_event_card({ upcoming_event }) {
+    const [time, settime] = useState(0);
+    useEffect(() => {
+
+        const updateTime = () => {
+            let event_date = new Date(upcoming_event.date);
+
+            let hour_time = upcoming_event.start_time.slice(0, 2);
+            let minute_time = upcoming_event.start_time.slice(3, 5);
+            let second_time = upcoming_event.start_time.slice(6, 8);
+
+            event_date.setHours(hour_time, minute_time, second_time);
+
+            settime(event_date.getTime() - Date.now());
+        };
+        updateTime();
+        const interval = setInterval(updateTime, 60000);
+        return () => clearInterval(interval);
+    }, [upcoming_event.date, upcoming_event.start_time]);
+
+    const days = Math.floor(time / 86400000);
+    const hours = Math.floor((time / 3600000) % 24);
+    const minutes = Math.floor((time / 60000) % 60);
+
+    return (
         <div className='event_card' id="upcoming_event_card">
             <img src={upcoming_event.poster_img}></img>
             {/*Event Details*/}
@@ -36,7 +59,20 @@ function Upcoming_event_card({upcoming_event}){
                 <h3>{upcoming_event.category}</h3>
                 <div id="Days_left">
                     <div id="Days_left_frame">
-                        <h2>in {upcoming_event.days_left}</h2>
+                        {
+                            (() => {
+                                if(time < 0){
+                                    //event finished
+                                    Event_Update(upcoming_event.event_title);
+                                }
+                                if (days > 0) {
+                                    return days > 1 ? <h2>in {days} days</h2> : <h2>in {days} day</h2>
+                                }
+                                else {
+                                    return <h2>{hours} : {minutes}</h2>
+                                }
+                            })()
+                        }
                     </div>
                 </div>
             </div>
@@ -45,46 +81,77 @@ function Upcoming_event_card({upcoming_event}){
 }
 
 
-
-
-
 //Creates card for a finished event
-function Finished_event_card({finished_event}){
-    const [rating,SetRating] = useState(finished_event.rating)
-   
-    return(
+function Finished_event_card({ finished_event }) {
+    const [rating, SetRating] = useState(finished_event.rating)
+
+    return (
         <>
-        <div className='event_card' id="Finished_event_card">
-            <img src={finished_event.poster_img}></img>
-            {/*Event Details*/}
-            <div id="Event_details">
-                <h1>{finished_event.event_title}</h1>
-                <div id="seat_details">
-                    {finished_event.no_seats > 1 ? <h3>{finished_event.no_seats} seats</h3> : <h3>{finished_event.no_seats} seat</h3>}
-                    <h3>|</h3>
-                    <h3>{finished_event.seat_type}</h3>
-                </div>
-                <h3>{finished_event.category}</h3>
-                <div id="Star_Rating">
-                    {
-                        [1, 2, 3, 4, 5].map(star => {
-                            if(star <= rating){
-                                return <img className='rating_star' src={RatedStar} onClick={()=>SetRating(star)}></img>
-                            }
-                            else{
-                                return <img className='rating_star' src={EmptyStar} onClick={()=>SetRating(star)}></img>
-                            }
-                        })
-                    }
+            <div className='event_card' id="Finished_event_card">
+                {console.log(finished_event.poster_img)}
+                <img src={"/fake_Assets/TheWeekend_img.png"}></img>
+                {/*Event Details*/}
+                <div id="Event_details">
+                    <h1>{finished_event.event_title}</h1>
+                    <div id="seat_details">
+                        {finished_event.no_seats > 1 ? <h3>{finished_event.no_seats} seats</h3> : <h3>{finished_event.no_seats} seat</h3>}
+
+                        <h3>|</h3>
+                        <h3>{finished_event.seat_type}</h3>
+                    </div>
+                    <h3>{finished_event.category}</h3>
+                    <div id="Star_Rating">
+                        {
+                            [1, 2, 3, 4, 5].map(star => {
+                                if (star <= rating) {
+                                    return <img className='rating_star' src={RatedStar} onClick={async () => {
+                                        SetRating(star)
+                                        await Rating(User_id, finished_event.event_title, star);
+                                    }
+                                    }></img>
+                                }
+                                else {
+                                    return <img className='rating_star' src={EmptyStar} onClick={async () => {
+                                        SetRating(star)
+                                        await Rating(User_id, finished_event.event_title, star);
+                                    }
+                                    }></img>
+                                }
+                            })
+                        }
+                    </div>
                 </div>
             </div>
-        </div>
         </>
     )
 }
 
+//Create Category Filters
+function CategoryFilter({ Events, SetState }) {
+    let Category = ["All"]
+    Events.map(event => {
+        let found = false;
+        if (!Category.includes(event.category)) {
+            Category.push(event.category);
+        }
+    })
+    console.log(Category);
 
+    return (
+        <div className="filter_div">
+            <select className="filter" onChange={e => SetState(e.target.value)} options>
+                {
+                    Category.map(
+                        category => {
+                            return <option value={category}>{category}</option>
+                        }
+                    )
+                }
+            </select>
+        </div>
+    )
 
+}
 
 
 /*
@@ -96,69 +163,66 @@ function Finished_event_card({finished_event}){
 */
 export default function UserTicket(
     userid
-){
-        //Get User Ticket from database using an api
-        //Tickets = await fetch(URL).json()
-        
+) {
+    const [Tickets, setTickets] = useState([]);
+    const [category_filter_upcoming, set_Category_Filter_upcoming] = useState("All")
+    const [days_filter_upcoming, set_days_Filter] = useState("Days")
+    const [category_filter_previous, set_Category_Filter_previous] = useState("All")
+    const navigation = useNavigate()
 
-        //split tickets to upcoming and done will be implemented when database and api's are set up
-        
-        const upcoming_events = 
-        [
-            {
-                poster_img: FootballImg,
-                event_title: 'Al Ahly v Zamalek FC',
-                no_seats: 3,
-                seat_type: 'Category A',
-                category:'Sport',
-                days_left: '5 days'
-            },
-            {
-                poster_img: f1img,
-                event_title: 'Abu Dhabi Grand Prix',
-                no_seats: 5,
-                seat_type: 'Grandstand',
-                category:'Racing',
-                days_left: '2 days'
+
+
+    userid = "USR001";//temp will be removed later
+
+    User_id = userid;
+
+
+    //Get User Ticket from database using an api
+    //Tickets = await fetch(URL).json()
+    //split tickets to upcoming and done will be implemented when database and api's are set up
+
+
+    useEffect(() => {
+        const loadtickets = async () => {
+            try {
+                const data = await Load_Tickets(User_id);
+                setTickets(data);
             }
-
-        ]
-
-        const previous_events = 
-        [
-            {
-                poster_img: FootballImg,
-                event_title: 'Al Ahly v Zamalek FC',
-                no_seats: 3,
-                seat_type: 'Category A',
-                category:'Sport',
-                rating:3
-            },
-            {
-                poster_img: concertimg,
-                event_title: 'The Weeknd',
-                no_seats: 1,
-                seat_type: 'Front Seats',
-                category:'Concert',
-                rating:4
+            catch (e) {
+                console.error("Failed to Load Tickets", e);
             }
+        }
+        loadtickets()
+    }, [])
 
-        ]
 
-        //filter usestate
-        const [category_filter_upcoming,set_Category_Filter_upcoming] = useState("All")
-        const [days_filter_upcoming,set_days_Filter] = useState("Days")
-        const [category_filter_previous,set_Category_Filter_previous] = useState("All")
-        
-        const navigation = useNavigate()
-        
-        return(
-            
-            
+    const upcoming_events = [];
+    const previous_events = [];
+    try {
+        for (let ticket of Tickets) {
+            if (ticket["event_status"] == "Upcoming") {
+                //get days till event
+                upcoming_events.push(ticket);
+            }
+            else {
+                previous_events.push(ticket);
+            }
+        }
+    }
+    catch (exception) {
+        //User probably doesn't have tickets
+        console.log(exception);
+    }
+
+    console.log(upcoming_events)
+    console.log(previous_events)
+    return (
+
+
         <>
             {/*Fixed header with Website logo and options*/}
-            <Navbar 
-            userAvatar={"https://placehold.co/60x60/111111/FFFFFF?text=LH"}
+            <Navbar
+                userAvatar={"https://placehold.co/60x60/111111/FFFFFF?text=LH"}
             />
 
             <div id="body"> {/*this div is temp*/}
@@ -167,12 +231,12 @@ export default function UserTicket(
                 <div id="page_name">
 
                     {/*Go back button*/}
-                    <button style={{cursor: 'pointer'}}
-                    onClick={
-                        ()=>{
-                            navigation("/attendee-homepage")
-                        }
-                    }>
+                    <button style={{ cursor: 'pointer' }}
+                        onClick={
+                            () => {
+                                navigation("/attendee-homepage")
+                            }
+                        }>
                         <img src={back_btn}></img>
                     </button>
 
@@ -183,33 +247,19 @@ export default function UserTicket(
 
 
                 {/*Filter for upcoming events*/}
-                <div className="filter_div">
-                    <select className="filter" onChange={e => set_Category_Filter_upcoming(e.target.value)}>
-                        <option value="All">All</option>
-                        <option value="Sport">Sport</option>
-                        <option value="Racing">Racing</option>
-                    </select>
-                    
-                    {/* <select className="filter">
-                        <select className="filter" onChange={e => set_days_Filter(e.target.value)}>
-                        <option value="Days">Days</option>
-                        <option value="5">5 Days</option>
-                        <option value="3">3 Days</option>
-                    </select>
-                    </select> */}
 
-                </div>
+                <CategoryFilter Events={upcoming_events} SetState={set_Category_Filter_upcoming} />
 
                 {/*Upcoming Event cards*/}
-                
+
                 {
-                    upcoming_events.map(event=>{
-                    if((category_filter_upcoming == event.category || category_filter_upcoming == "All"))
-                        return <Upcoming_event_card upcoming_event={event} />
+                    upcoming_events.map(event => {
+                        if ((category_filter_upcoming == event.category || category_filter_upcoming == "All"))
+                            return <Upcoming_event_card upcoming_event={event} />
                     })
                 }
-                
-                
+
+
 
                 <div className='splitter'>
                     <img src={Ticket_icon}></img>
@@ -217,26 +267,17 @@ export default function UserTicket(
                     <img src={Ticket_icon}></img>
                 </div>
                 <h2>Previous Events</h2>
-                
+
                 {/*Filter for finished events*/}
-                <div className="filter_div">
-                    <select className="filter" onChange={e => set_Category_Filter_previous(e.target.value)}>
-                        <option value="All">All</option>
-                        <option value="Sport">Sport</option>
-                        <option value="Racing">Racing</option>
-                    </select>
-                </div>
+                <CategoryFilter Events={previous_events} SetState={set_Category_Filter_previous}></CategoryFilter>
 
                 {
-                    previous_events.map(event =>{
-                        if((category_filter_previous == event.category || category_filter_previous == "All")){
+                    previous_events.map(event => {
+                        if ((category_filter_previous == event.category || category_filter_previous == "All")) {
                             return <Finished_event_card finished_event={event} />
                         }
-                    } )
+                    })
                 }
-                
-                
-            
             </div>
         </>
     )

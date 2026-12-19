@@ -5,7 +5,7 @@
         "title": "Cairo Tech Summit 2026",
         "description": "A major technology conference bringing developers, entrepreneurs, and innovators together.",
         "category": "Conference",
-        "date": "2026-12-05",
+        "date": "2026-12-20",
         "startTime": "09:00",
         "endTime": "18:00",
         "location": {
@@ -19,7 +19,8 @@
         "image": "/images/tech-summit.jpg",
         "organizerId": "USR001",
         "status": "Upcoming",
-        "createdAt": "2026-11-01T10:00:00Z"
+        "createdAt": "2026-11-01T10:00:00Z",
+        "Rating": null
     },
     {
         "_id": "EVT002",
@@ -39,15 +40,16 @@
         "availableTickets": 320,
         "image": "/images/music-night.jpg",
         "organizerId": "USR002",
-        "status": "Upcoming",
-        "createdAt": "2026-11-03T12:00:00Z"
+        "status": "Finished",
+        "createdAt": "2026-11-03T12:00:00Z",
+        "Rating": null
     },
     {
         "_id": "EVT003",
         "title": "Egypt vs Morocco",
         "description": "An exciting international football match.",
         "category": "Sports",
-        "date": "2026-12-20",
+        "date": "2027-1-20",
         "startTime": "21:00",
         "endTime": "23:00",
         "location": {
@@ -61,14 +63,15 @@
         "image": "/images/football.jpg",
         "organizerId": "USR001",
         "status": "Upcoming",
-        "createdAt": "2026-11-05T14:00:00Z"
+        "createdAt": "2026-11-05T14:00:00Z",
+        "Rating": null
     },
     {
         "_id": "EVT004",
         "title": "Modern Art Exhibition",
         "description": "Explore modern Egyptian and international artwork.",
         "category": "Exhibition",
-        "date": "2026-12-25",
+        "date": "2026-5-25",
         "startTime": "10:00",
         "endTime": "20:00",
         "location": {
@@ -81,8 +84,9 @@
         "availableTickets": 150,
         "image": "/images/art-exhibition.jpg",
         "organizerId": "USR002",
-        "status": "Upcoming",
-        "createdAt": "2026-11-06T09:00:00Z"
+        "status": "Finished",
+        "createdAt": "2026-11-06T09:00:00Z",
+        "Rating": null
     }
 ]
 

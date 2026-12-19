@@ -9,7 +9,9 @@
         "bookingDate": "2026-11-20T12:30:00Z",
         "status": "Confirmed",
         "paymentStatus": "Paid",
-        "ticketCode": "TKT-TECH-001"
+        "ticketCode": "TKT-TECH-001",
+        "SeatCategory": "Front Seat",
+        "Rating": null
     },
     {
         "_id": "BKG002",
@@ -20,7 +22,9 @@
         "bookingDate": "2026-11-21T15:00:00Z",
         "status": "Confirmed",
         "paymentStatus": "Paid",
-        "ticketCode": "TKT-MUSIC-002"
+        "ticketCode": "TKT-MUSIC-002",
+        "SeatCategory": "Middle Seat",
+        "Rating": null
     },
     {
         "_id": "BKG003",
@@ -31,7 +35,9 @@
         "bookingDate": "2026-11-22T17:00:00Z",
         "status": "Pending",
         "paymentStatus": "Unpaid",
-        "ticketCode": "TKT-SPORT-003"
+        "ticketCode": "TKT-SPORT-003",
+        "SeatCategory":"Category A",
+        "Rating": null
     },
     {
         "_id": "BKG004",
@@ -42,6 +48,8 @@
         "bookingDate": "2026-11-23T10:00:00Z",
         "status": "Confirmed",
         "paymentStatus": "Paid",
-        "ticketCode": "TKT-TECH-004"
+        "ticketCode": "TKT-TECH-004",
+        "SeatCategory":"Vip seat",
+        "Rating": null
     }
 ]
