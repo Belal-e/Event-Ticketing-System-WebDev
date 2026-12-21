@@ -88,26 +88,24 @@ function HeroBanner({ userName, onOpenCategory }) {
       </div>
 
       <div className="hero-right">
-        <button className="cat-btn" onClick={() => onOpenCategory("concerts")}>
+        <a className="cat-btn" href="/all-events?category=Concert">
           <span>Search Concerts</span>
           <span>🎤</span>
-        </button>
-
-        <button className="cat-btn" onClick={() => onOpenCategory("sports")}>
+        </a>
+        <a className="cat-btn" href="/all-events?category=Sports">
           <span>Search Sports</span>
           <span>⚽</span>
-        </button>
-
-        <button className="cat-btn" onClick={() => onOpenCategory("standup")}>
+        </a>
+        <a className="cat-btn" href="/all-events?category=Theater">
           <span>Search Stand-up</span>
           <span>🎙️</span>
-        </button>
+        </a>
       </div>
     </section>
   );
 }
 
-function CategorySection({ section, onViewAll }) {
+function CategorySection({ section, onViewAll, onSelectEvent }) {
   return (
     <section className="category-section">
       <div className="section-header">
@@ -118,8 +116,15 @@ function CategorySection({ section, onViewAll }) {
         </button>
       </div>
 
-     {section.featured && (
-        <div className="featured-card">
+      {section.featured && (
+        <div
+          className="featured-card"
+          role="button"
+          tabIndex={0}
+          style={{ cursor: "pointer" }}
+          onClick={() => onSelectEvent(section.featured)}
+          onKeyDown={(e) => e.key === "Enter" && onSelectEvent(section.featured)}
+        >
           <div className="featured-info">
             <h4>{section.featured.name}</h4>
             <div className="featured-meta">
@@ -129,13 +134,30 @@ function CategorySection({ section, onViewAll }) {
             </div>
           </div>
           <div className="featured-img">
-            <img src={section.featured.image} alt={section.featured.name} />
+            <img
+              src={section.featured.image}
+              alt={section.featured.name}
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.src =
+                  "https://placehold.co/600x400/111111/FFFFFF?text=Tickety";
+              }}
+            />
           </div>
         </div>
       )}
-<div className="sub-cards-grid">
+
+      <div className="sub-cards-grid">
         {section.subEvents.map((event) => (
-          <div className="sub-card" key={event.id}>
+          <div
+            className="sub-card"
+            key={event.id}
+            role="button"
+            tabIndex={0}
+            style={{ cursor: "pointer" }}
+            onClick={() => onSelectEvent(event)}
+            onKeyDown={(e) => e.key === "Enter" && onSelectEvent(event)}
+          >
             <img
               src={event.image}
               alt={event.name}
@@ -154,7 +176,6 @@ function CategorySection({ section, onViewAll }) {
     </section>
   );
 }
-
 export default function AttendeeHome() {
   const navigate = useNavigate();
   const [sections, setSections] = useState([]);
@@ -190,21 +211,26 @@ export default function AttendeeHome() {
     }
   }, []);
 
-  function handleOpenEvents(category) {
-    const categoryMap = {
+    const CATEGORY_QUERY_MAP = {
     concerts: "Concert",
     sports: "Sports",
     standup: "Theater",
-    };
+    all: "All",
+  };
 
-    if (category) {
-      const selectedCategory = categoryMap[category] || category;
-      navigate(`/all-events?category=${encodeURIComponent(selectedCategory)}`);
-    } else {
-      navigate("/all-events");
-    }
+  function handleOpenEvents(category = "all") {
+    const mapped = CATEGORY_QUERY_MAP[category] || "All";
+    const query =
+      mapped === "All" ? "" : `?category=${encodeURIComponent(mapped)}`;
+    navigate(`/all-events${query}`);
   }
 
+  function handleOpenEventDetails(event) {
+  if (!event?.id) return;
+  navigate(`/events/${event.id}/edit`, {
+    state: { event: event.fullEvent || null },
+  });
+}
   function handle_logout() {
     localStorage.removeItem("token");
     navigate("/login");
@@ -232,6 +258,7 @@ export default function AttendeeHome() {
               key={section.id}
               section={section}
               onViewAll={() => handleOpenEvents(section.id)}
+              onSelectEvent={handleOpenEventDetails}
             />
           ))
         )}
