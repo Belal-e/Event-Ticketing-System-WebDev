@@ -1,4 +1,4 @@
-import './editevent.css';
+import './edit_event.css';
 import '../shared/global.css';
 
 import { useEffect, useState } from 'react';
