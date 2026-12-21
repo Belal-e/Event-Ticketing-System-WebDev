@@ -10,6 +10,10 @@ import sampleEvents from "../../../data_models/data/events.json";
 const MAX_TICKETS_PER_ORDER = 10;
 const NON_BOOKABLE_STATUSES = new Set(["Finished", "Completed", "Cancelled"]);
 
+function normalizeEventId(rawId) {
+  return String(rawId || "").replace(/^:/, "");
+}
+
 const DEFAULT_EVENT = {
   _id: "al-ahly-vs-zamalek-2026",
   title: "Al Ahly vs. Zamalek FC",
@@ -259,7 +263,7 @@ export default function EventDetails({ event: eventProp }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { eventId, id } = useParams();
-  const resolvedEventId = eventId || id;
+  const resolvedEventId = normalizeEventId(eventId || id);
 
   const [fetchedRecord, setFetchedRecord] = useState(null);
   const [storedOverride, setStoredOverride] = useState(null);
@@ -268,6 +272,8 @@ export default function EventDetails({ event: eventProp }) {
   const [ticketCount, setTicketCount] = useState(1);
   const [failedImageSrc, setFailedImageSrc] = useState(null);
   const [purchaseModal, setPurchaseModal] = useState(null);
+  const [commentSummary, setCommentSummary] = useState(null);
+  const [commentSummaryStatus, setCommentSummaryStatus] = useState("idle");
 
   // Attempt to load event from backend API when a route ID is present
   useEffect(() => {
@@ -362,6 +368,41 @@ export default function EventDetails({ event: eventProp }) {
     sampleMatch,
     bookedDeltaByTier,
   ]);
+
+  useEffect(() => {
+  if (!eventData.comments.length || !resolvedEventId) {
+    setCommentSummary(null);
+    setCommentSummaryStatus("idle");
+    return undefined;
+  }
+
+  const controller = new AbortController();
+  setCommentSummaryStatus("loading");
+
+  async function loadCommentSummary() {
+    try {
+      const res = await fetch(
+        `/api/event/${encodeURIComponent(resolvedEventId)}/summary`,
+         { signal: controller.signal }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Could not load summary.");
+      if (!controller.signal.aborted) {
+        setCommentSummary(data);
+        setCommentSummaryStatus("ready");
+      }
+      } catch (error) {
+      if (!controller.signal.aborted) {
+        setCommentSummary(null);
+        setCommentSummaryStatus("error");
+        console.error(error);
+      }
+    }
+  }
+
+    loadCommentSummary();
+    return () => controller.abort();
+  }, [resolvedEventId, eventData.comments.length]);
 
   const firstAvailableTier = useMemo(() => {
     return (

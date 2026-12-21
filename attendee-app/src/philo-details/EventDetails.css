@@ -482,6 +482,32 @@
   gap: 10px;
 }
 
+.ed-comment-summary {
+  margin-bottom: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #f8edfb;
+  border: 1px solid rgba(123, 33, 137, 0.18);
+}
+
+.ed-comment-summary-label {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--color-deep-purple);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ed-comment-summary-text {
+  margin: 0;
+  color: #332d35;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
 .ed-comment-item {
   padding: 12px 14px;
   border-radius: 14px;
