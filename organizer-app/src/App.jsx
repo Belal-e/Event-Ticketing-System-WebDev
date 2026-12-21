@@ -3,6 +3,7 @@ import Signup from "./khaled-auth/Signup";
 import Login from "./khaled-auth/Login";
 import AddEvent from './khaled-new-event/Addevent'
 import EditEvent from "./ziad-edit-event/edit_event";
+import OrganizerAnalytics from "./philo-analytics/OrganizerAnalytics";
 
 import {Routes, Route, Navigate} from "react-router";
 
@@ -35,6 +36,16 @@ export default function App() {
         <Route path='/events/:eventId/edit' element={
           //<SignedInRoute>
             <EditEvent/>
+          //</SignedInRoute>
+        }/>
+        <Route path='/analytics' element={
+          //<SignedInRoute>
+            <OrganizerAnalytics/>
+          //</SignedInRoute>
+        }/>
+        <Route path='/events/:eventId/analytics' element={
+          //<SignedInRoute>
+            <OrganizerAnalytics/>
           //</SignedInRoute>
         }/>
       </Routes>
