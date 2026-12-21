@@ -6,7 +6,7 @@ import plusimg from '.././assets/plus.png'
 import { createNewEvent } from '../.././api.js';
 import { useNavigate } from 'react-router';
 import { useState } from 'react';
-import { Navbar } from '../fares-org-home/OrganizerHome.jsx';
+import { Navbar } from '../shared/Components.jsx';
 
 const categories = ['Concert', 'Conference', 'Sports', 'Theater', 'Exhibition', 'Festival'];
 

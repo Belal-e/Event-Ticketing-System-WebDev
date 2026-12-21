@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router";
 import "../shared/global.css";
 import "./OrganizerHome.css";
+import Navbar from "../shared/Components";
 
 const EVENT_SECTIONS = [
   {
@@ -65,32 +66,6 @@ const EVENT_SECTIONS = [
     ],
   },
 ];
-
-export function Navbar({ userAvatar, onOpenEvents }) {
-  return (
-    <header className="navbar">
-      <div className="brand">
-        <span className="brand-icon">🎟️</span>
-        <h2>Tickety</h2>
-      </div>
-
-      <div className="avatar-badge">
-        <img src={userAvatar} alt="User Avatar" />
-      </div>
-
-      <nav className="nav-pills">
-        <button className="nav-btn active">Home</button>
-        <button className="nav-btn" onClick={() => onOpenEvents("all")}>
-          Events
-        </button>
-        <button className="nav-btn">Account</button>
-        <button className="nav-btn" onClick={() => onOpenEvents("all")}>
-          🔍
-        </button>
-      </nav>
-    </header>
-  );
-}
 
 function HeroBanner({ companyName, companyLogo, onOpenCategory, numEvents, numAttendees }) {
   return (
@@ -166,7 +141,7 @@ export default function OrganizerHome() {
   const navigate = useNavigate();
 
   function handleOpenEvents(category) {
-    console.log("Navigate to All Events with filter:", category);
+    navigate('/events/all')
   }
 
     function handleNewEvent() {
@@ -226,7 +201,7 @@ export default function OrganizerHome() {
   return (
     <div className="page-wrapper">
       <Navbar
-        userAvatar="https://placehold.co/60x60/111111/FFFFFF?text=LH"
+        userAvatar="https://placehold.co/60x60/111111/FFFFFF?text={}"
         onOpenEvents={handleOpenEvents}
       />
 
@@ -243,7 +218,7 @@ export default function OrganizerHome() {
           <CategorySection
             key={section.id}
             section={section}
-            onViewAll={() => handleOpenEvents(section.id)}
+            onViewAll={() => handleOpenEvents()}
             onAdd={() => handleNewEvent()}
             visibleAdd={section.id === 'activeev'}
             onEdit={handleEditEvent}

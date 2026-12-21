@@ -1,0 +1,21 @@
+{
+  "name": "event-ticketing-system-webdev",
+  "version": "1.0.0",
+  "description": "A two-app web platform built with **React + Vite** (and Node/Express + MongoDB for the upcoming backend):\r * **Attendee App (`attendee-app/`)** : Browse, search, and filter events, book tickets, view QR tickets, rate/comment, and view AI comment summaries.\r * **Organizer App (`organizer-app/`)** : Create, edit, and cancel events, define ticket tiers, view bookings, scan/check in attendees, and flag no-shows.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Belal-e/Event-Ticketing-System-WebDev.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Belal-e/Event-Ticketing-System-WebDev/issues"
+  },
+  "homepage": "https://github.com/Belal-e/Event-Ticketing-System-WebDev#readme"
+}

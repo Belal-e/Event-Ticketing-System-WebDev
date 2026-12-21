@@ -1,4 +1,4 @@
-import './editevent.css';
+import './edit_event.css';
 import '../shared/global.css';
 
 import { useEffect, useState } from 'react';
@@ -6,7 +6,7 @@ import { useNavigate, useParams } from 'react-router';
 
 import backicon from '../../../shared/imgs/back.png';
 import plusimg from '.././assets/plus.png';
-import { Navbar } from '../fares-org-home/OrganizerHome.jsx';
+import { Navbar } from '../shared/Components.jsx';
 
 const categories = [
     'Concert',

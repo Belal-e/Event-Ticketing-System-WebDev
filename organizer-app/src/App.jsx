@@ -1,3 +1,4 @@
+import AllEventsOrg from "./fares-org-home/AllEventsOrg";
 import OrganizerHome from "./fares-org-home/OrganizerHome";
 import Signup from "./khaled-auth/Signup";
 import Login from "./khaled-auth/Login";
@@ -25,6 +26,12 @@ export default function App() {
         element={
           //<SignedInRoute>
             <OrganizerHome/>
+          //</SignedInRoute>
+        }/>
+        <Route path='/events/all'
+        element={
+          //<SignedInRoute>
+            <AllEventsOrg/>
           //</SignedInRoute>
         }/>
         <Route path='/events/add'
