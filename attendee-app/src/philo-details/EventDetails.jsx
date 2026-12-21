@@ -252,6 +252,13 @@ function getCommentAuthor(entry, index) {
   if (entry && typeof entry === "object") {
     if (entry.author) return entry.author;
     if (entry.userName) return entry.userName;
+    if (entry._userid && typeof entry._userid === "object") {
+      const fullName = [entry._userid.firstName, entry._userid.lastName]
+        .filter(Boolean)
+        .join(" ")
+        .trim();
+      if (fullName) return fullName;
+    }
     if (entry._userid && typeof entry._userid === "string") {
       return `Attendee #${entry._userid.slice(-4)}`;
     }

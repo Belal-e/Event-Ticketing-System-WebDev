@@ -120,7 +120,8 @@ export default function OrganizerAnalytics({
   const navigate = useNavigate();
   const location = useLocation();
   const { eventId, id } = useParams();
-  const resolvedEventId = eventId || id;
+  const rawEventId = eventId || id || "";
+  const resolvedEventId = rawEventId.replace(/^:+/, "").trim();
   const searchInputRef = useRef(null);
 
   const [activeTab, setActiveTab] = useState("Attendees");

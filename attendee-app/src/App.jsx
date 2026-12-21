@@ -34,6 +34,11 @@ export default function App() {
                   <UserTicket/>
                 //</SignedInRoute>
               }/>
+              <Route path='/events/:eventId' element={
+                //<SignedInRoute>
+                  <EventDetails/>
+                //</SignedInRoute>
+              }/>
               <Route path='/events/:eventId/edit' element={
                 //<SignedInRoute>
                   <EventDetails/>

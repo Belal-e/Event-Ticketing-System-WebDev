@@ -1,7 +1,7 @@
 import {useEffect, useMemo, useState} from "react";
-import {useNavigate, useSearchParams} from "react-router-dom";
+import {useNavigate, useSearchParams} from "react-router";
 import EventCard from "./components/event_card";
-import "./all_events_page.css";
+import "./all_events.css";
 
 // Express API endpoint that returns events stored in MongoDB.
 const API_URL = "http://localhost:3000/event";
