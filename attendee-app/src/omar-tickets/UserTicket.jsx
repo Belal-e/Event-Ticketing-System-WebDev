@@ -2,7 +2,7 @@ import './UserTicket.css'
 import Navbar from '../shared/Components';
 import '../shared/global.css'
 import { useNavigate } from 'react-router';
-import { Load_Tickets, Rating, Event_Update } from './Api_Ticket_Call';
+import { Load_Tickets, Rating, Event_Update, Generate_QR,Post_Comment } from './Api_Ticket_Call';
 import { useState, useEffect } from 'react';
 
 
@@ -17,14 +17,13 @@ import back_btn from '../assets/back arrow.png';
 
 let User_id; //this will hold user ID
 
-
-
-
-//Creates card for an upcoming event
-function Upcoming_event_card({ upcoming_event }) {
+//barcode version
+function Upcoming_Event_card_details({ upcoming_event }) {
     const [time, settime] = useState(0);
-    useEffect(() => {
+    const [Details, SetDetails] = useState(true);
 
+
+    useEffect(() => {
         const updateTime = () => {
             let event_date = new Date(upcoming_event.date);
 
@@ -35,6 +34,80 @@ function Upcoming_event_card({ upcoming_event }) {
             event_date.setHours(hour_time, minute_time, second_time);
 
             settime(event_date.getTime() - Date.now());
+            if (event_date.getTime() - Date.now() < 0) {
+                //event finished
+                Event_Update(upcoming_event.event_title);
+            }
+        };
+        updateTime();
+        const interval = setInterval(updateTime, 60000);
+        return () => clearInterval(interval);
+    }, [upcoming_event.date, upcoming_event.start_time]);
+    const days = Math.floor(time / 86400000);
+    const hours = Math.floor((time / 3600000) % 24);
+    const minutes = Math.floor((time / 60000) % 60);
+
+
+    //get qr code
+    const event = User_id + upcoming_event.event_id;
+    const qr_code = Generate_QR(event);
+    console.log(qr_code);
+
+    return (
+        !Details ? <Upcoming_event_card upcoming_event={upcoming_event} />
+            :
+            <div className='event_card' id="upcoming_event_card" onClick={() => {
+                SetDetails(false)
+            }}>
+                <img src={upcoming_event.poster_img}></img>
+                {/*Event Details*/}
+                <div id="Event_details">
+                    <h1>{upcoming_event.event_title}</h1>
+                    <div id="seat_details">
+                        {upcoming_event.no_seats > 1 ? <h3>{upcoming_event.no_seats} seats</h3> : <h3>{upcoming_event.no_seats} seat</h3>}
+                        <h3>|</h3>
+                        <h3>{upcoming_event.seat_type}</h3>
+                    </div>
+                    <h3>{upcoming_event.category}</h3>
+                    <div id="Days_left">
+                        <img id="qr" src={qr_code}></img>
+                        <div id="Days_left_frame">
+                            {
+                                (() => {
+                                    if (days > 0) {
+                                        return days > 1 ? <h2>in {days} days</h2> : <h2>in {days} day</h2>
+                                    }
+                                    else {
+                                        return <h2>{hours} : {minutes}</h2>
+                                    }
+                                })()
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+    )
+}
+
+//Creates card for an upcoming event
+function Upcoming_event_card({ upcoming_event }) {
+    const [time, settime] = useState(0);
+    const [Details, SetDetails] = useState(false);
+    useEffect(() => {
+        const updateTime = () => {
+            let event_date = new Date(upcoming_event.date);
+
+            let hour_time = upcoming_event.start_time.slice(0, 2);
+            let minute_time = upcoming_event.start_time.slice(3, 5);
+            let second_time = upcoming_event.start_time.slice(6, 8);
+
+            event_date.setHours(hour_time, minute_time, second_time);
+
+            settime(event_date.getTime() - Date.now());
+            if (event_date.getTime() - Date.now() < 0) {
+                //event finished
+                Event_Update(upcoming_event.event_title);
+            }
         };
         updateTime();
         const interval = setInterval(updateTime, 60000);
@@ -44,85 +117,168 @@ function Upcoming_event_card({ upcoming_event }) {
     const days = Math.floor(time / 86400000);
     const hours = Math.floor((time / 3600000) % 24);
     const minutes = Math.floor((time / 60000) % 60);
-
     return (
-        <div className='event_card' id="upcoming_event_card">
-            <img src={upcoming_event.poster_img}></img>
-            {/*Event Details*/}
-            <div id="Event_details">
-                <h1>{upcoming_event.event_title}</h1>
-                <div id="seat_details">
-                    {upcoming_event.no_seats > 1 ? <h3>{upcoming_event.no_seats} seats</h3> : <h3>{upcoming_event.no_seats} seat</h3>}
-                    <h3>|</h3>
-                    <h3>{upcoming_event.seat_type}</h3>
-                </div>
-                <h3>{upcoming_event.category}</h3>
-                <div id="Days_left">
-                    <div id="Days_left_frame">
-                        {
-                            (() => {
-                                if(time < 0){
-                                    //event finished
-                                    Event_Update(upcoming_event.event_title);
-                                }
-                                if (days > 0) {
-                                    return days > 1 ? <h2>in {days} days</h2> : <h2>in {days} day</h2>
-                                }
-                                else {
-                                    return <h2>{hours} : {minutes}</h2>
-                                }
-                            })()
-                        }
+        Details ? <Upcoming_Event_card_details upcoming_event={upcoming_event} />
+            :
+            <div className='event_card' id="upcoming_event_card" onClick={
+                () => {
+                    //show barcode and resize
+                    console.log("Details");
+                    SetDetails(true);
+                }}>
+                <img src={upcoming_event.poster_img} alt='Event Image'></img>
+                {/*Event Details*/}
+                <div id="Event_details">
+                    <h1>{upcoming_event.event_title}</h1>
+                    <div id="seat_details">
+                        {upcoming_event.no_seats > 1 ? <h3>{upcoming_event.no_seats} seats</h3> : <h3>{upcoming_event.no_seats} seat</h3>}
+                        <h3>|</h3>
+                        <h3>{upcoming_event.seat_type}</h3>
+                    </div>
+                    <h3>{upcoming_event.category}</h3>
+                    <div id="Days_left">
+                        <div id="Days_left_frame">
+                            {
+                                (() => {
+
+                                    if (days > 0) {
+                                        return days > 1 ? <h2>in {days} days</h2> : <h2>in {days} day</h2>
+                                    }
+                                    else {
+                                        return <h2>{hours} : {minutes}</h2>
+                                    }
+                                })()
+                            }
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
     )
 }
 
 
+
+//Creates card for a finished event
+function Finished_event_card_details({ finished_event }) {
+    const [rating, SetRating] = useState(finished_event.rating)
+    const [details, SetDetails] = useState(true);
+    return (
+        !details ?
+            <Finished_event_card finished_event={finished_event} />
+            :
+            <>
+                <div className='event_card' id="Finished_event_card" onClick={
+                    () => {
+                        SetDetails(false);
+                    }
+                }>
+                    {console.log(finished_event.poster_img)}
+                    <img src={finished_event.poster_img}></img>
+                    {/*Event Details*/}
+                    <div id="Event_details">
+                        <h1>{finished_event.event_title}</h1>
+                        <div id="seat_details">
+                            {finished_event.no_seats > 1 ? <h3>{finished_event.no_seats} seats</h3> : <h3>{finished_event.no_seats} seat</h3>}
+
+                            <h3>|</h3>
+                            <h3>{finished_event.seat_type}</h3>
+                        </div>
+                        <h3>{finished_event.category}</h3>
+                        <div id="Star_Rating">
+                            {
+                                [1, 2, 3, 4, 5].map(star => {
+                                    if (star <= rating) {
+                                        return <img className='rating_star' src={RatedStar} onClick={async () => {
+                                            SetRating(star)
+                                            await Rating(User_id, finished_event.event_title, star);
+                                        }
+                                        }></img>
+                                    }
+                                    else {
+                                        return <img className='rating_star' src={EmptyStar} onClick={async () => {
+                                            SetRating(star)
+                                            await Rating(User_id, finished_event.event_title, star);
+                                        }
+                                        }></img>
+                                    }
+                                })
+                            }
+                        </div>
+                    </div>
+                </div>
+            </>
+    )
+}
+
 //Creates card for a finished event
 function Finished_event_card({ finished_event }) {
     const [rating, SetRating] = useState(finished_event.rating)
-
+    const [detail, SetDetails] = useState(false);
+    const [comment,SetComment] = useState(finished_event.comment);
     return (
-        <>
-            <div className='event_card' id="Finished_event_card">
-                {console.log(finished_event.poster_img)}
-                <img src={"/fake_Assets/TheWeekend_img.png"}></img>
-                {/*Event Details*/}
-                <div id="Event_details">
-                    <h1>{finished_event.event_title}</h1>
-                    <div id="seat_details">
-                        {finished_event.no_seats > 1 ? <h3>{finished_event.no_seats} seats</h3> : <h3>{finished_event.no_seats} seat</h3>}
+        detail ?
+            <Finished_event_card_details finished_event={finished_event} />
+            :
+            <>
+                <div className='event_card' id="Finished_event_card" onClick={
+                    () => {
+                        SetDetails(true)
+                    }
+                }>
+                    {console.log(finished_event.poster_img)}
+                    <img src={"/fake_Assets/TheWeekend_img.png"}></img>
+                    {/*Event Details*/}
+                    <div id="Event_details"
 
-                        <h3>|</h3>
-                        <h3>{finished_event.seat_type}</h3>
-                    </div>
-                    <h3>{finished_event.category}</h3>
-                    <div id="Star_Rating">
-                        {
-                            [1, 2, 3, 4, 5].map(star => {
-                                if (star <= rating) {
-                                    return <img className='rating_star' src={RatedStar} onClick={async () => {
-                                        SetRating(star)
-                                        await Rating(User_id, finished_event.event_title, star);
+                        onClick={(e) => {
+                            e.stopPropagation();
+                        }}
+
+                    >
+                        <h1>{finished_event.event_title}</h1>
+                        <div id="seat_details">
+                            {finished_event.no_seats > 1 ? <h3>{finished_event.no_seats} seats</h3> : <h3>{finished_event.no_seats} seat</h3>}
+
+                            <h3>|</h3>
+                            <h3>{finished_event.seat_type}</h3>
+                        </div>
+                        <h3>{finished_event.category}</h3>
+                        <div id="Star_Rating">
+                            {
+                                [1, 2, 3, 4, 5].map(star => {
+                                    if (star <= rating) {
+                                        return <img className='rating_star' src={RatedStar} onClick={async () => {
+                                            SetRating(star)
+                                            await Rating(User_id, finished_event.event_title, star);
+                                        }
+                                        }></img>
                                     }
-                                    }></img>
-                                }
-                                else {
-                                    return <img className='rating_star' src={EmptyStar} onClick={async () => {
-                                        SetRating(star)
-                                        await Rating(User_id, finished_event.event_title, star);
+                                    else {
+                                        return <img className='rating_star' src={EmptyStar} onClick={async () => {
+                                            SetRating(star)
+                                            await Rating(User_id, finished_event.event_title, star);
+                                        }
+                                        }></img>
                                     }
-                                    }></img>
+                                })
+                            }
+                        </div>
+                        <div id="comment_div">
+                            <textarea id='Comment' value={comment} onChange={(e) => {
+                                SetComment(e.target.value);
+                            }}/>
+
+                            <button id='comment_btn' onClick={
+                                async () => {
+                                    console.log("Pressed comment button")
+                                    await Post_Comment(User_id,comment,finished_event.event_title)
                                 }
-                            })
-                        }
+                            }>Post Comment</button>
+                        </div>
+
                     </div>
                 </div>
-            </div>
-        </>
+            </>
     )
 }
 
