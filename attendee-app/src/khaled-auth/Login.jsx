@@ -1,38 +1,82 @@
 import {Navbar, Footer} from "./common_components"
 import {Link, useNavigate} from "react-router";
+import {useState} from "react";
 import { validateUser } from "../../api";
 
 function Login_body(){
     const navigate = useNavigate()
+    const [error, setError] = useState("");
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const handle_submission = async (e) => {
         e.preventDefault();
-        const form = e.currentTarget
-        const formData = new FormData(form);
-        const data = Object.fromEntries(formData);
+        setError("");
+        setIsSubmitting(true);
 
-        const response = await validateUser(data);
+        try {
+            const form = e.currentTarget
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData);
 
-        if(response.ok){
+            const response = await validateUser(data);
+
+            if (!response.ok) {
+                let message = "Login failed.";
+                const responseText = await response.text();
+
+                try {
+                    const body = JSON.parse(responseText);
+                    message = body.error || body.err || message;
+                } catch {
+                    message = responseText;
+                }
+
+                setError(message || "Login failed.");
+                return;
+            }
+
+            const {token , role} = await response.json();
+
+            if (role !== "Attendee") {
+                setError("This account is not an attendee.");
+                return;
+            }
+
+            localStorage.setItem("token", token);
             form.reset();
-            navigate('/attendee-homepage')
+            navigate('/attendee-homepage');
+        } catch {
+            setError("Cannot connect to the server.");
+        } finally {
+            setIsSubmitting(false);
         }
     }
 
     return(<main className = "auth-panel">
         <h1 className="title">Welcome</h1>
         <form className = "auth-form" onSubmit={handle_submission}>
+            {error && <p className="auth-error" role="alert">{error}</p>}
             <div className = "auth-inputs">
-                <label className = "auth-input-label">
-                    <h3>Username</h3>
-                    <input type = "text" name = "username" required /> 
+                <label className = "auth-email-input-label">
+                    <h3>Email Address</h3>
+                    <input type="email" 
+                    name="email" 
+                    autoComplete="email" required />
                 </label>
                 <label className = "auth-input-label">
                     <h3>Password</h3>
-                    <input type = "password" name = "password" required /> 
+                    <input 
+                    type = "password" 
+                    name = "password" 
+                    minLength={8}
+                    pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$" 
+                    autoComplete="current-password"
+                    required /> 
                 </label>
             </div>
-            <button type = "submit"><b>Login</b></button>
+            <button type="submit" disabled={isSubmitting}>
+                <b>{isSubmitting ? "Logging in..." : "Login"}</b>
+            </button>
         </form>
         <Link to="/">Don't have an account? Sign up!</Link>
     </main>);
@@ -46,6 +90,5 @@ export default function Login(){
                     <div className="band2"></div>
                     <Login_body/>
                 </div>
-                {/* <Footer/> */}
             </>);
 }

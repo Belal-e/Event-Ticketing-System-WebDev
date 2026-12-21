@@ -1,4 +1,4 @@
-import icon from '../assets/Tickety logo.png'
+import icon from '../../../shared/imgs/Tickety logo.png'
 import {useNavigate} from "react-router";
 
 

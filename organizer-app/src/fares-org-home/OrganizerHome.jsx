@@ -66,7 +66,7 @@ const EVENT_SECTIONS = [
   },
 ];
 
-function Navbar({ userAvatar, onOpenEvents }) {
+export function Navbar({ userAvatar, onOpenEvents }) {
   return (
     <header className="navbar">
       <div className="brand">
@@ -170,7 +170,7 @@ export default function OrganizerHome() {
   }
 
     function handleNewEvent() {
-    navigate('/add-event')
+    navigate('/events/add')
   }
 
   function handle_logout(){

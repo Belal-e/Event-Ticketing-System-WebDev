@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 
 
 //uri to database
-const URI = "<Database uri>" //replace with your database uri here
+const URI = "<URI>" //replace with your database uri here
 
 
 export async function Database_Connect() {
@@ -18,13 +18,11 @@ export async function Database_Connect() {
 //Event Schema
 const EventsSchema = new mongoose.Schema(
     {
-        _id: String,
         title: String,
         description: String,
         category: String,
         date: String, //Make it date later if needed
-        startTime: String, //Make it date later if needed
-        endTime: String, //Make it date later if needed
+        time: String, //Make it date later if needed
         location: {
             venue: String,
             address: String,
@@ -34,19 +32,18 @@ const EventsSchema = new mongoose.Schema(
         totalTickets: Number,
         availableTickets: Number,
         image: String,
-        organizerId: String,
+        organizerId: {type: mongoose.Schema.Types.ObjectId, ref: 'Users'},
         status: {
             type: String,
             enum: ["Upcoming", "Finished"]
         },
-        createdAt: String, //Make it date later if needed
+        createdAt: { type: Date, default: Date.now},
         Rating: { type: Number, default: null } //Avg Rating from users
     }
 )
 
 //User Schema
 const UsersSchema = new mongoose.Schema({
-    _id: String,
     firstName: String,
     lastName: String,
     email: String,
@@ -54,16 +51,15 @@ const UsersSchema = new mongoose.Schema({
     passwordHash: String,
     role: String,
     profileImage: String,
-    createdAt: Date,
+    createdAt: { type: Date, default: Date.now},
     isActive: Boolean,
 })
 
 
 //Attends Schema
 const BookingsSchema = new mongoose.Schema({
-    _id: String,
-    _userid: { type: String, ref: 'Users' },
-    _eventid: { type: String, ref: 'Events' },
+    _userid: { type: mongoose.Schema.Types.ObjectId, ref: 'Users' },
+    _eventid: { type: mongoose.Schema.Types.ObjectId, ref: 'Events' },
     quantity: Number,
     totalPrice: Number,
     bookingDate: Date,

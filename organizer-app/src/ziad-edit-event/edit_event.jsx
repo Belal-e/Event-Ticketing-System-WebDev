@@ -1,4 +1,3 @@
-
 import './edit_event.css';
 import '../shared/global.css';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -56,7 +55,7 @@ function handle_submission(e, event, navigate) {
 function handle_delete(event, navigate) {
     if (!window.confirm(`Delete "${event.title}"? This can't be undone.`)) return;
     console.log('Deleted event:', event._id);
-    navigate('/');
+    navigate('/home');
 }
 
 function Toolbar({ formId, onDiscard, onDelete }) {
@@ -121,21 +120,31 @@ function Form_structure({ event, onSubmit }) {
                     <label>
                         <h3>Time</h3>
                         <div className="date-row">
-                            <select className="timepill" name="hour" defaultValue={time.hour}>
-                                {Array.from({ length: 12 }, (_, i) => {
-                                    const value = String(i + 1).padStart(2, '0');
-                                    return <option key={value} value={value}>{value}</option>;
-                                })}
-                            </select>
+                            <input
+                                className="timepill"
+                                type="number"
+                                name="hour"
+                                min="1"
+                                max="12"
+                                step="1"
+                                defaultValue={time.hour}
+                                aria-label="Hour"
+                                required
+                            />
 
                             <span className="time-colon">:</span>
 
-                            <select className="timepill" name="minute" defaultValue={time.minute}>
-                                {Array.from({ length: 60 }, (_, i) => {
-                                    const value = String(i).padStart(2, '0');
-                                    return <option key={value} value={value}>{value}</option>;
-                                })}
-                            </select>
+                            <input
+                                className="timepill"
+                                type="number"
+                                name="minute"
+                                min="0"
+                                max="59"
+                                step="1"
+                                defaultValue={time.minute}
+                                aria-label="Minute"
+                                required
+                            />
 
                             <select className="timepill" name="period" defaultValue={time.period}>
                                 <option>AM</option>

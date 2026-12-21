@@ -66,6 +66,10 @@
     overflow: hidden;
 }
 
+.form-error{
+    color:#b3261e;
+}
+
 #plusimg {
     height: 400px;
     width: 400px;
@@ -75,6 +79,7 @@
     top: 10%;
     right: 25%;
     flex-shrink: 0;
+    opacity: 60%;
 }
 
 .add-event-form h3{
@@ -107,6 +112,35 @@
 .add-event-form select{
     appearance: none;
     -webkit-appearance: none;
+    cursor: pointer;
+    padding-right: 38px;
+    background-image:
+        linear-gradient(45deg, transparent 50%, #6f6f6f 50%),
+        linear-gradient(135deg, #6f6f6f 50%, transparent 50%);
+    background-position:
+        calc(100% - 16px) calc(50% - 2px),
+        calc(100% - 11px) calc(50% - 2px);
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+}
+
+.add-event-form select:focus-visible {
+    box-shadow: 0 0 0 3px rgba(89, 128, 143, 0.18), 0 4px 15px 4px rgba(70, 103, 134, 0.25);
+}
+
+.add-event-form select option {
+    background: #f2f0f3;
+    color: #111111;
+    padding: 10px;
+}
+
+.add-event-form select option:checked {
+    background: rgba(81, 160, 235, 1);
+    color: #ffffff;
+}
+
+.add-event-form .category-select:invalid {
+    color: #777777;
 }
 
 .add-event-form textarea {
@@ -142,13 +176,55 @@
     margin: 10px 5px;
 }
 
+.date-error {
+    display: block;
+    margin: 6px 12px 0;
+    color: #b3261e;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.add-event-form input[aria-invalid="true"] {
+    border-color: #b3261e;
+    background-color: rgba(179, 38, 30, 0.08);
+}
+
 .timepill{
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
+    text-align: center;
     border-radius: 36px;
     border: outset;
     box-shadow: 0 4px 15px 4px rgba(0, 0, 0, 0.25);
     flex: 1;
+}
+
+.location-section {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.location-fields {
+    display: flex;
+    gap: 6px;
+}
+
+.location-fields label {
+    width: 33.333%;
+}
+
+.location-map {
+    width: 100%;
+    height: 220px;
+    margin: 10px 5px 5px;
+    border: outset;
+    border-radius: 25px;
+    box-shadow: 0 4px 15px 4px rgba(0, 0, 0, 0.25);
+}
+
+#imagelabel{
+    
 }

@@ -5,17 +5,39 @@ import Signup from "./khaled-auth/Signup";
 import UserTicket from "./omar-tickets/UserTicket";
 import {Routes, Route} from "react-router";
 
+function SignedInRoute({ children }) { //Validate if user is signed in before allowing them to move to restricted pages
+  const token = localStorage.getItem("token");
 
+  if (!token) {
+      return <Navigate to="/login" replace />;
+  }
+
+  return children;
+}
 
 export default function App() {
   return (
       <Routes>
-        <Route path = "/" element={<Signup/>}></Route>
-        <Route path = "/login" element={<Login/>}></Route>
-        <Route path = "/attendee-homepage" element={<AttendeeHome/>}></Route>
-        <Route path = "/attendee-homepage/UserTicket" element={<UserTicket />}></Route>
-        <Route path = "/event-details" element={<EventDetails/>}></Route>
-      </Routes>
+              <Route path='/' element={<Signup/>}/>
+              <Route path='/login' element={<Login/>}/>
+              <Route path='/attendee-homepage' 
+              element={
+                //<SignedInRoute>
+                  <AttendeeHome/>
+                //</SignedInRoute>
+              }/>
+              <Route path='/events/add'
+              element={
+                //<SignedInRoute>
+                  <UserTicket/>
+                //</SignedInRoute>
+              }/>
+              <Route path='/events/:eventId/edit' element={
+                //<SignedInRoute>
+                  <EventDetails/>
+                //</SignedInRoute>
+              }/>
+            </Routes>
   );
 }
 
