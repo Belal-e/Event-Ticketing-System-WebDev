@@ -265,31 +265,6 @@ router.get('/', async (req, res) => {
 });
 
 
-// Getting One Event
-router.get('/:id', async (req, res) => {
-    try{
-
-        // Search for the event using the ID received in the URL.
-        const event = await Event.findById(req.params.id);
-
-        // Return 404 if the event does not exist.
-        if (!event){
-            return res.status(404).json({
-                error: "Event not found."
-            });
-        }
-
-        // Return the event information.
-        return res.status(200).json(event);
-    } catch (err){
-        // Handle invalid IDs or database errors.
-        return res.status(500).json({
-            error: "Failed to fetch event."
-        });
-    }
-});
-
-
 // Updating an Event (Organizer only)
 router.put('/:id', authenticateToken, async (req, res) => {
     // Check that the logged-in user is an organizer

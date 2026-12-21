@@ -564,25 +564,32 @@ export default function EditEvent() {
                     throw new Error(data.error || 'Failed to load event.');
                 }
 
+                // Get the event from the backend response.
+                const fetchedEvent = data.event;
+
+                if (!fetchedEvent) {
+                    throw new Error('Event data was not found.');
+                }   
+
                 setEvent({
-                    ...data,
-                    date: convertDate(data.date),
+                    ...fetchedEvent,
+                    date: convertDate(fetchedEvent.date),
                     location: {
-                        venue: data.location?.venue || '',
-                        address: data.location?.address || '',
-                        city: data.location?.city || ''
+                        venue: fetchedEvent.location?.venue || '',
+                        address: fetchedEvent.location?.address || '',
+                        city: fetchedEvent.location?.city || ''
                     }
                 });
 
                 setTicketTypes(
-                    (data.tickets || []).map(ticket => ({
+                    (fetchedEvent.tickets || []).map(ticket => ({
                         ...ticket,
                         price: ticket.price ?? '',
                         totalSeats: ticket.totalSeats ?? '',
                         bookedSeats: ticket.bookedSeats || 0
                     }))
                 );
-                setImagePreview(data.image || '');
+                setImagePreview(fetchedEvent.image || '');
             } catch(err){
                 setPageError(err.message);
             } finally {
