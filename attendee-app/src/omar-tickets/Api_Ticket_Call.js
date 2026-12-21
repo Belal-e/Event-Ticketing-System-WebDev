@@ -50,6 +50,38 @@ export async function Event_Update(event_name){
     catch(exception){
         console.log(exception);
     }
+}
 
+//events will contain Userid concatinated with event id
 
+//Note: Whoever is doing booking should do what I just did but store it in database of booking
+
+//TODO: Access Database instead of generating it on the spot for authentication reasons
+export function Generate_QR(events){
+    try{
+        return `http://api.qrserver.com/v1/create-qr-code/?data=${events}&size=100x100`
+    }
+    catch(exception){
+        console.log(exception);
+    }
+}
+
+export async function Post_Comment(userid,Comment,Event_title){
+    try{
+        const UserComment = {
+            userid: userid,
+            Comment: Comment
+        }
+        await fetch(`${Mock_Server}/UserTicket/${Event_title}`,
+            {method: "POST",
+                headers:{
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(UserComment)
+            }
+        )
+    }
+    catch(exception){
+        console.log(exception);
+    }
 }

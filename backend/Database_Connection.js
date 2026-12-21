@@ -2,8 +2,7 @@ import mongoose from "mongoose";
 
 
 //uri to database
-const URI = "<URI>" //replace with your database uri here
-
+const URI = "<Database uri>" //replace with your database uri here
 
 export async function Database_Connect() {
     try {
@@ -14,7 +13,6 @@ export async function Database_Connect() {
         console.log(exception);
     }
 }
-
 //Event Schema
 const EventsSchema = new mongoose.Schema(
     {
@@ -39,6 +37,14 @@ const EventsSchema = new mongoose.Schema(
         },
         createdAt: { type: Date, default: Date.now},
         Rating: { type: Number, default: null } //Avg Rating from users
+        createdAt: String, //Make it date later if needed
+        Rating: { type: Number, default: null }, //Avg Rating from users
+        Comments: [
+            {
+                Userid: String,
+                Comment: String
+            }
+        ]
     }
 )
 
@@ -67,13 +73,14 @@ const BookingsSchema = new mongoose.Schema({
         type: String,
         enum: ["Pending", "Confirmed"]
     },
-    paymentStatus:{
+    paymentStatus: {
         type: String,
         enum: ["Paid", "Unpaid"]
     },
     ticketCode: String,
     SeatCategory: String,
-    Rating: { type: Number, default: null }
+    Rating: { type: Number, default: null },
+    Comment: { type: String, default: "" }
 })
 
 export const Events = mongoose.model("Events", EventsSchema);

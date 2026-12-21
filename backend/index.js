@@ -14,5 +14,5 @@ app.use('/event',EventRouter);
 
 app.listen(3000, () => {
     console.log("Server listening on http://localhost:3000");
-    //Database_Connect();
+    Database_Connect();
 });
