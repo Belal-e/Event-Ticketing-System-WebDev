@@ -1,27 +1,39 @@
-const Mock_Server = "http://localhost:3000"
+function getAuthHeaders(headers = {}) {
+    const token = localStorage.getItem("token");
 
-export async function Load_Tickets(id){
-    try{
-        const response = await fetch(`${Mock_Server}/UserTicket/${id}`);
-        if(response.ok){
-            const data = await response.json();
-            return data;
-        }
-    }
-    catch(e){
-        console.log("Failed to Load Tickets of User");
-    }
+    return {
+        ...headers,
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+    };
 }
 
-export async function Rating(id,event_name,star_rating){
+export async function Load_Tickets(){
+    const token = localStorage.getItem("token");
+    if (!token) {
+        throw new Error("Authentication required.");
+    }
+
+    const response = await fetch(`/api/UserTicket/`, {
+        headers: getAuthHeaders()
+    });
+
+    if (!response.ok) {
+        const error = await response.json().catch(() => null);
+        throw new Error(error?.error || `Failed to load tickets (${response.status})`);
+    }
+
+    return response.json();
+}
+
+export async function Rating(event_name,star_rating){
     try{
         console.log(star_rating);
-        const response = await fetch(`${Mock_Server}/UserTicket/${id}/${event_name}`,
+        const response = await fetch(`/api/UserTicket/${encodeURIComponent(event_name)}/rate`,
             {
                 method: "PUT",
-                headers:{
+                headers: getAuthHeaders({
                     "Content-Type": "application/json",
-                },
+                }),
                 body: JSON.stringify({rating: star_rating})
             }
         );
@@ -32,23 +44,6 @@ export async function Rating(id,event_name,star_rating){
     }
     catch(e){
         console.log("Failed to Change rating");
-    }
-}
-
-//update upcoming events to finished
-export async function Event_Update(event_name){
-    try{
-        await fetch(`${Mock_Server}/UserTicket/${event_name}`,
-            {method: "PUT",
-                headers:{
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({status:"Finished"})
-            }
-        )
-    }
-    catch(exception){
-        console.log(exception);
     }
 }
 
@@ -66,17 +61,14 @@ export function Generate_QR(events){
     }
 }
 
-export async function Post_Comment(userid,Comment,Event_title){
+export async function Post_Comment(Comment,Event_title){
     try{
-        const UserComment = {
-            userid: userid,
-            Comment: Comment
-        }
-        await fetch(`${Mock_Server}/UserTicket/${Event_title}`,
+        const UserComment = {Comment: Comment};
+        await fetch(`/api/UserTicket/${encodeURIComponent(Event_title)}`,
             {method: "POST",
-                headers:{
+                headers: getAuthHeaders({
                     "Content-Type": "application/json",
-                },
+                }),
                 body: JSON.stringify(UserComment)
             }
         )

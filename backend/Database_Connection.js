@@ -81,7 +81,13 @@ const BookingsSchema = new mongoose.Schema({
         enum: ["Paid", "Unpaid"]
     },
     ticketCode: String,
-    ticketType: String,
+    tickets: [
+            {
+                name: String,
+                price: Number,
+                bookedSeats: { type: Number, default: 0 },
+            }
+        ],
     Rating: { type: Number, default: null },
     Comment: { type: String, default: "" }
 })

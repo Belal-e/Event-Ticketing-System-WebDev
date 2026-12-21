@@ -2,7 +2,7 @@ import './UserTicket.css'
 import Navbar from '../shared/Components';
 import '../shared/global.css'
 import { useNavigate } from 'react-router';
-import { Load_Tickets, Rating, Event_Update, Generate_QR,Post_Comment } from './Api_Ticket_Call';
+import { Load_Tickets, Rating, Generate_QR,Post_Comment } from './Api_Ticket_Call';
 import { useState, useEffect } from 'react';
 
 
@@ -11,11 +11,6 @@ import RatedStar from './assets/Rated Star.svg';
 import EmptyStar from './assets/Empty Star.svg';
 import Ticket_icon from './assets/Ticket_icon.png';
 import back_btn from '../assets/back arrow.png';
-
-
-
-
-let User_id; //this will hold user ID
 
 //barcode version
 function Upcoming_Event_card_details({ upcoming_event }) {
@@ -190,14 +185,14 @@ function Finished_event_card_details({ finished_event }) {
                                     if (star <= rating) {
                                         return <img className='rating_star' src={RatedStar} onClick={async () => {
                                             SetRating(star)
-                                            await Rating(User_id, finished_event.event_title, star);
+                                            await Rating(finished_event.event_title, star);
                                         }
                                         }></img>
                                     }
                                     else {
                                         return <img className='rating_star' src={EmptyStar} onClick={async () => {
                                             SetRating(star)
-                                            await Rating(User_id, finished_event.event_title, star);
+                                            await Rating(finished_event.event_title, star);
                                         }
                                         }></img>
                                     }
@@ -249,14 +244,14 @@ function Finished_event_card({ finished_event }) {
                                     if (star <= rating) {
                                         return <img className='rating_star' src={RatedStar} onClick={async () => {
                                             SetRating(star)
-                                            await Rating(User_id, finished_event.event_title, star);
+                                            await Rating(finished_event.event_title, star);
                                         }
                                         }></img>
                                     }
                                     else {
                                         return <img className='rating_star' src={EmptyStar} onClick={async () => {
                                             SetRating(star)
-                                            await Rating(User_id, finished_event.event_title, star);
+                                            await Rating(finished_event.event_title, star);
                                         }
                                         }></img>
                                     }
@@ -317,35 +312,31 @@ function CategoryFilter({ Events, SetState }) {
     identification for user
 
 */
-export default function UserTicket(
-    userid
-) {
+export default function UserTicket() {
     const [Tickets, setTickets] = useState([]);
     const [category_filter_upcoming, set_Category_Filter_upcoming] = useState("All")
     const [days_filter_upcoming, set_days_Filter] = useState("Days")
     const [category_filter_previous, set_Category_Filter_previous] = useState("All")
     const navigation = useNavigate()
 
-
-
-    userid = "USR001";//temp will be removed later
-
-    User_id = userid;
-
-
     //Get User Ticket from database using an api
     //Tickets = await fetch(URL).json()
     //split tickets to upcoming and done will be implemented when database and api's are set up
 
-
     useEffect(() => {
         const loadtickets = async () => {
             try {
-                const data = await Load_Tickets(User_id);
+                const data = await Load_Tickets();
                 setTickets(data);
             }
             catch (e) {
                 console.error("Failed to Load Tickets", e);
+                if (e.message === "Authentication required." ||
+                    e.message === "Expired token." ||
+                    e.message === "Invalid token.") {
+                    localStorage.removeItem("token");
+                    navigation("/login");
+                }
             }
         }
         loadtickets()

@@ -26,13 +26,13 @@ export default function App() {
                   <AttendeeHome/>
                 //</SignedInRoute>
               }/>
-              <Route path='/events/add'
+              <Route path='/attendee-homepage/UserTicket'
               element={
                 //<SignedInRoute>
                   <UserTicket/>
                 //</SignedInRoute>
               }/>
-              <Route path='/events/:eventId/edit' element={
+              <Route path='/events/:eventId' element={
                 //<SignedInRoute>
                   <EventDetails/>
                 //</SignedInRoute>
