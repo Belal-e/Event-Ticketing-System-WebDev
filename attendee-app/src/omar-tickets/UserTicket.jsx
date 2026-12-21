@@ -13,7 +13,7 @@ import Ticket_icon from './assets/Ticket_icon.png';
 import back_btn from '../assets/back arrow.png';
 
 //barcode version
-function Upcoming_Event_card_details({ upcoming_event }) {
+function Upcoming_Event_card_details({ upcoming_event, onReportOrganizer }) {
     const [time, settime] = useState(0);
     const [Details, SetDetails] = useState(true);
 
@@ -31,7 +31,7 @@ function Upcoming_Event_card_details({ upcoming_event }) {
             settime(event_date.getTime() - Date.now());
             if (event_date.getTime() - Date.now() < 0) {
                 //event finished
-                Event_Update(upcoming_event.event_title);
+                // Event_Update(upcoming_event.event_title);
             }
         };
         updateTime();
@@ -44,12 +44,12 @@ function Upcoming_Event_card_details({ upcoming_event }) {
 
 
     //get qr code
-    const event = User_id + upcoming_event.event_id;
+    const event = String(upcoming_event.event_id || upcoming_event.event_title || "");
     const qr_code = Generate_QR(event);
     console.log(qr_code);
 
     return (
-        !Details ? <Upcoming_event_card upcoming_event={upcoming_event} />
+        !Details ? <Upcoming_event_card upcoming_event={upcoming_event} onReportOrganizer={onReportOrganizer} />
             :
             <div className='event_card' id="upcoming_event_card" onClick={() => {
                 SetDetails(false)
@@ -112,7 +112,7 @@ function Upcoming_event_card({ upcoming_event, onReportOrganizer }) {
             settime(event_date.getTime() - Date.now());
             if (event_date.getTime() - Date.now() < 0) {
                 //event finished
-                Event_Update(upcoming_event.event_title);
+                // Event_Update(upcoming_event.event_title);
             }
         };
         updateTime();
@@ -124,7 +124,7 @@ function Upcoming_event_card({ upcoming_event, onReportOrganizer }) {
     const hours = Math.floor((time / 3600000) % 24);
     const minutes = Math.floor((time / 60000) % 60);
     return (
-        Details ? <Upcoming_Event_card_details upcoming_event={upcoming_event} />
+        Details ? <Upcoming_Event_card_details upcoming_event={upcoming_event} onReportOrganizer={onReportOrganizer} />
             :
             <div className='event_card' id="upcoming_event_card" onClick={
                 () => {
@@ -288,7 +288,7 @@ function Finished_event_card({ finished_event, onReportOrganizer }) {
                             <button id='comment_btn' onClick={
                                 async () => {
                                     console.log("Pressed comment button")
-                                    await Post_Comment(User_id,comment,finished_event.event_title)
+                                    await Post_Comment(comment, finished_event.event_title)
                                 }
                             }>Post Comment</button>
                             {/* Report organizer button (Philo) */}

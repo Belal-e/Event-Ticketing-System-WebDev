@@ -19,25 +19,6 @@ function formatEventDate(dateString) {
     });
 }
 
-// Converting 24-hour time (HH:mm) into readable 12-hour format.
-function formatEventTime(timeString) {
-    if (!timeString) {
-        return "Time not available";
-    }
-
-    const parts = String(timeString).trim().match(/^(\d{1,2}):(\d{2})/);
-    if (!parts) {
-        return timeString;
-    }
-
-    const hours24 = Number(parts[1]);
-    const minutes = parts[2];
-    const period = hours24 >= 12 ? "PM" : "AM";
-    const hours12 = hours24 % 12 || 12;
-
-    return `${hours12}:${minutes} ${period}`;
-}
-
 // Converting a 24-hour time (18:30) into 12-hour time (6:30 PM).
 function formatEventTime(time) {
     if (!time) {
