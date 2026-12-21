@@ -37,7 +37,7 @@ function Login_body(){
             const { token, role } = await response.json();
 
             if (role !== "Organizer") {
-                setError("This account is not an organizer.");
+                setError("No such email.");
                 return;
             }
 

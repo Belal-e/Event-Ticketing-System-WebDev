@@ -4,13 +4,13 @@ import Login from "./khaled-auth/Login";
 import AddEvent from './khaled-new-event/Addevent'
 import EditEvent from "./ziad-edit-event/edit_event";
 
-import {Routes, Route} from "react-router";
+import {Routes, Route, Navigate} from "react-router";
 
 function SignedInRoute({ children }) { //Validate if user is Organizer before allowing them to move to restricted pages
   const token = localStorage.getItem("token");
 
   if (!token) {
-      return <Navigate to="/login" replace />;
+      return <Navigate to="/login"/>;
   }
   return children;
 }

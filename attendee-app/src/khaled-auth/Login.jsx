@@ -38,7 +38,7 @@ function Login_body(){
             const {token , role} = await response.json();
 
             if (role !== "Attendee") {
-                setError("This account is not an attendee.");
+                setError("No such email.");
                 return;
             }
 

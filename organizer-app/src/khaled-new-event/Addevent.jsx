@@ -70,6 +70,12 @@ async function handle_submission(e, navigate, setError, setIsSaving){
 
         const response = await createNewEvent(data);
 
+        if (response.status === 401 || response.status === 403) {
+            localStorage.removeItem("token");
+            navigate("/login", { replace: true });
+            return;
+        }
+
         if (!response.ok) {
             const message = await response.json();
             setError(message.error || "The event could not be created.");
