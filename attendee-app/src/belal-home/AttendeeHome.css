@@ -268,3 +268,19 @@
   overflow-x: hidden;      /*prevents the tilted ribbon from causing a horizontal scrollbar */
   min-height: 100vh;
 }
+
+.page-wrapper::before {
+  content: "";
+  position: absolute;
+  top: 165px;             
+  left: -10%;              
+  width: 120%;
+  height: 180px;           /*Thickness of dark purple center band */ 
+  background: #2e152e;     /*plum center */
+  border-top: 10px solid #7fb8c4;    /* Top light-teal stripe */
+  border-bottom: 10px solid #7fb8c4; /* Bottom light-teal stripe */
+  transform: rotate(-8deg);        
+  z-index: -1;             /*Tucks behind the hero card */
+  pointer-events: none;   
+}
+
