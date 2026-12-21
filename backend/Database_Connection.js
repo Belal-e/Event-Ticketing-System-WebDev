@@ -36,8 +36,6 @@ const EventsSchema = new mongoose.Schema(
             enum: ["Upcoming", "Finished"]
         },
         createdAt: { type: Date, default: Date.now},
-        Rating: { type: Number, default: null } //Avg Rating from users
-        createdAt: String, //Make it date later if needed
         Rating: { type: Number, default: null }, //Avg Rating from users
         Comments: [
             {
