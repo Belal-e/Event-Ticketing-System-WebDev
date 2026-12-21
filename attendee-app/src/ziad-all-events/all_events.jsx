@@ -2,6 +2,8 @@ import {useEffect, useMemo, useState} from "react";
 import {useNavigate, useSearchParams} from "react-router";
 import EventCard from "./components/event_card";
 import "./all_events.css";
+import "../shared/global.css";
+import Navbar from "../shared/Components";
 
 // Express API endpoint that returns events stored in MongoDB.
 const API_URL = "http://localhost:3000/event";
@@ -236,12 +238,14 @@ function AllEvents(){
 
     // Navigating to the event details page and pass the selected event
     const handleViewDetails = event => {
-        navigate("/event_description", {
+        navigate(`/events/${event._id}`, {
             state: { event }
-        });
+         });
     }
 
     return(
+        <>
+                <Navbar />
         <div className="all-events-page">
             {/* Page Header */ }
             <div className="all-events-header">
@@ -397,6 +401,7 @@ function AllEvents(){
                 </>
             )}
         </div>
+        </>
     );
 }
 

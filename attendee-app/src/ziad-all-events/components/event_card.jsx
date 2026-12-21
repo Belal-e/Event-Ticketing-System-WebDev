@@ -19,6 +19,22 @@ function formatEventDate(dateString) {
     });
 }
 
+// Converting a 24-hour time (18:30) into 12-hour time (6:30 PM).
+function formatEventTime(time) {
+    if (!time) {
+        return "Time not available";
+    }
+
+    const [hours, minutes = "00"] = time.split(":");
+    const hour = Number(hours);
+
+    if (Number.isNaN(hour)) {
+        return "Time not available";
+    }
+
+    return `${hour % 12 || 12}:${minutes} ${hour >= 12 ? "PM" : "AM"}`;
+}
+
 // Find the cheapest ticket available for this event.
 function getMinimumPrice(event) {
     if (!event.tickets || event.tickets.length === 0) {
