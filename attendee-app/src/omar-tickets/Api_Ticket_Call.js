@@ -77,3 +77,31 @@ export async function Post_Comment(Comment,Event_title){
         console.log(exception);
     }
 }
+
+//Report organizer (Philo)
+export async function Report_Organizer(eventId, reason, details = "") {
+    try {
+        const response = await fetch(`/api/UserTicket/report-organizer`, {
+            method: "POST",
+            headers: getAuthHeaders({
+                "Content-Type": "application/json",
+            }),
+            body: JSON.stringify({ eventId, reason, details }),
+        });
+
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            return {
+                ok: false,
+                error: data?.error || `Failed to report organizer (${response.status}).`,
+            };
+        }
+
+        return { ok: true, data, error: "" };
+    } catch {
+        return {
+            ok: false,
+            error: "Could not connect to the backend server.",
+        };
+    }
+}

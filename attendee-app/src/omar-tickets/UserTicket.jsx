@@ -2,7 +2,7 @@ import './UserTicket.css'
 import Navbar from '../shared/Components';
 import '../shared/global.css'
 import { useNavigate } from 'react-router';
-import { Load_Tickets, Rating, Generate_QR,Post_Comment } from './Api_Ticket_Call';
+import { Load_Tickets, Rating, Generate_QR, Post_Comment, Report_Organizer } from './Api_Ticket_Call'; //Report_Organizer added (Philo)
 import { useState, useEffect } from 'react';
 
 
@@ -64,6 +64,17 @@ function Upcoming_Event_card_details({ upcoming_event }) {
                         <h3>{upcoming_event.seat_type}</h3>
                     </div>
                     <h3>{upcoming_event.category}</h3>
+                    {/* Report organizer button (Philo) */}
+                    <button
+                        type="button"
+                        className="report-org-btn"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            onReportOrganizer?.(upcoming_event);
+                        }}
+                    >
+                        Report Organizer
+                    </button>
                     <div id="Days_left">
                         <img id="qr" src={qr_code}></img>
                         <div id="Days_left_frame">
@@ -85,7 +96,7 @@ function Upcoming_Event_card_details({ upcoming_event }) {
 }
 
 //Creates card for an upcoming event
-function Upcoming_event_card({ upcoming_event }) {
+function Upcoming_event_card({ upcoming_event, onReportOrganizer }) {
     const [time, settime] = useState(0);
     const [Details, SetDetails] = useState(false);
     useEffect(() => {
@@ -131,6 +142,17 @@ function Upcoming_event_card({ upcoming_event }) {
                         <h3>{upcoming_event.seat_type}</h3>
                     </div>
                     <h3>{upcoming_event.category}</h3>
+                    {/* Report organizer button (Philo) */}
+                    <button
+                        type="button"
+                        className="report-org-btn"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            onReportOrganizer?.(upcoming_event);
+                        }}
+                    >
+                        Report Organizer
+                    </button>
                     <div id="Days_left">
                         <div id="Days_left_frame">
                             {
@@ -206,7 +228,7 @@ function Finished_event_card_details({ finished_event }) {
 }
 
 //Creates card for a finished event
-function Finished_event_card({ finished_event }) {
+function Finished_event_card({ finished_event, onReportOrganizer }) {
     const [rating, SetRating] = useState(finished_event.rating)
     const [detail, SetDetails] = useState(false);
     const [comment,SetComment] = useState(finished_event.comment);
@@ -269,6 +291,17 @@ function Finished_event_card({ finished_event }) {
                                     await Post_Comment(User_id,comment,finished_event.event_title)
                                 }
                             }>Post Comment</button>
+                            {/* Report organizer button (Philo) */}
+                            <button
+                                type="button"
+                                className="report-org-btn"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    onReportOrganizer?.(finished_event);
+                                }}
+                            >
+                                Report Organizer
+                            </button>
                         </div>
 
                     </div>
@@ -317,7 +350,55 @@ export default function UserTicket() {
     const [category_filter_upcoming, set_Category_Filter_upcoming] = useState("All")
     const [days_filter_upcoming, set_days_Filter] = useState("Days")
     const [category_filter_previous, set_Category_Filter_previous] = useState("All")
+    //Report organizer state (Philo)
+    const [reportTarget, setReportTarget] = useState(null);
+    const [reportReason, setReportReason] = useState("Event Misrepresentation");
+    const [reportDetails, setReportDetails] = useState("");
+    const [reportError, setReportError] = useState("");
+    const [reportSuccess, setReportSuccess] = useState("");
+    const [isReporting, setIsReporting] = useState(false);
     const navigation = useNavigate()
+
+    //Report organizer handler (Philo)
+    const ORGANIZER_REPORT_REASONS = [
+        "Event Misrepresentation",
+        "Event Cancelled Without Refund",
+        "Poor Organization / Safety Issue",
+        "Harassment / Unprofessional Conduct",
+        "Scam / Fraud Suspicion",
+        "Other"
+    ];
+
+    function openReportModal(ticket) {
+        setReportTarget(ticket);
+        setReportReason(ORGANIZER_REPORT_REASONS[0]);
+        setReportDetails("");
+        setReportError("");
+    }
+
+    async function handleSubmitOrganizerReport(e) {
+        e.preventDefault();
+        if (!reportTarget) return;
+        setIsReporting(true);
+        setReportError("");
+
+        const result = await Report_Organizer(
+            String(reportTarget.event_id),
+            reportReason,
+            reportDetails.trim()
+        );
+        setIsReporting(false);
+
+        if (!result.ok) {
+            setReportError(result.error || "Failed to submit report.");
+            return;
+        }
+
+        const title = reportTarget.event_title;
+        setReportTarget(null);
+        setReportSuccess(`Report submitted for "${title}".`);
+        setTimeout(() => setReportSuccess(""), 3500);
+    }
 
     //Get User Ticket from database using an api
     //Tickets = await fetch(URL).json()
@@ -392,6 +473,11 @@ export default function UserTicket() {
 
                 <h2 id="Upcoming_Events">Upcoming Events</h2>
 
+                {/* Report confirmation message (Philo) */}
+                {reportSuccess && (
+                    <p className="report-org-success" role="status">{reportSuccess}</p>
+                )}
+
 
                 {/*Filter for upcoming events*/}
 
@@ -402,7 +488,7 @@ export default function UserTicket() {
                 {
                     upcoming_events.map(event => {
                         if ((category_filter_upcoming == event.category || category_filter_upcoming == "All"))
-                            return <Upcoming_event_card upcoming_event={event} />
+                            return <Upcoming_event_card key={event.event_id} upcoming_event={event} onReportOrganizer={openReportModal} />
                     })
                 }
 
@@ -421,11 +507,75 @@ export default function UserTicket() {
                 {
                     previous_events.map(event => {
                         if ((category_filter_previous == event.category || category_filter_previous == "All")) {
-                            return <Finished_event_card finished_event={event} />
+                            return <Finished_event_card key={event.event_id} finished_event={event} onReportOrganizer={openReportModal} />
                         }
                     })
                 }
             </div>
+
+            {/* Report Organizer modal (Philo) */}
+            {reportTarget && (
+                <div
+                    className="report-org-backdrop"
+                    role="dialog"
+                    aria-modal="true"
+                    onClick={() => !isReporting && setReportTarget(null)}
+                >
+                    <form
+                        className="report-org-modal"
+                        onSubmit={handleSubmitOrganizerReport}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <h2>Report Organizer</h2>
+                        <p className="report-org-sub">
+                            Event: <strong>{reportTarget.event_title}</strong>
+                        </p>
+                        <label className="report-org-field">
+                            <span>Reason</span>
+                            <select
+                                value={reportReason}
+                                onChange={(e) => setReportReason(e.target.value)}
+                                required
+                            >
+                                {ORGANIZER_REPORT_REASONS.map((reason) => (
+                                    <option key={reason} value={reason}>
+                                        {reason}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <label className="report-org-field">
+                            <span>Additional Details (optional)</span>
+                            <textarea
+                                rows={3}
+                                placeholder="Describe the issue..."
+                                value={reportDetails}
+                                onChange={(e) => setReportDetails(e.target.value)}
+                            />
+                        </label>
+                        {reportError && (
+                            <p className="report-org-error" role="alert">{reportError}</p>
+                        )}
+                        <div className="report-org-actions">
+                            <button
+                                type="button"
+                                className="report-org-cancel"
+                                disabled={isReporting}
+                                onClick={() => setReportTarget(null)}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="submit"
+                                className="report-org-submit"
+                                disabled={isReporting}
+                            >
+                                {isReporting ? "Submitting..." : "Submit Report"}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            )}
         </>
     )
 }
