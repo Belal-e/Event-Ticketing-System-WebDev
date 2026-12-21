@@ -5,7 +5,6 @@ import "./OrganizerAnalytics.css";
 import ticketyLogo from "../../../shared/imgs/Tickety logo.png";
 import defaultBanner from "./event-banner.jpg";
 import {
-  DEFAULT_ANALYTICS_DATA,
   DEFAULT_ORGANIZER,
   fetchEventAnalytics,
   formatCheckInTimestamp,
@@ -120,9 +119,10 @@ export default function OrganizerAnalytics({
   const navigate = useNavigate();
   const location = useLocation();
   const { eventId, id } = useParams();
-  const rawEventId = eventId || id || "";
-  const resolvedEventId = rawEventId.replace(/^:+/, "").trim();
+  const resolvedEventId = String(eventId || id || "").replace(/^:+/, "").trim();
   const searchInputRef = useRef(null);
+
+  const initialPassedEvent = eventProp || location.state?.event || null;
 
   const [activeTab, setActiveTab] = useState("Attendees");
   const [searchQuery, setSearchQuery] = useState("");
@@ -131,25 +131,22 @@ export default function OrganizerAnalytics({
   const [currentPage, setCurrentPage] = useState(1);
   const [openMenuId, setOpenMenuId] = useState(null);
   const [failedBannerSrc, setFailedBannerSrc] = useState(null);
-  const [isLoading, setIsLoading] = useState(
-    () => !eventProp && !location.state?.event
-  );
   const [statusNotice, setStatusNotice] = useState("");
+  const [fetchKey, setFetchKey] = useState("");
+  const [loadError, setLoadError] = useState("");
 
   const [loadedData, setLoadedData] = useState(() => ({
-    event: normalizeEvent(
-      eventProp || location.state?.event || DEFAULT_ANALYTICS_DATA.event
-    ),
+    event: initialPassedEvent ? normalizeEvent(initialPassedEvent) : null,
     attendees: Array.isArray(attendeesProp)
       ? attendeesProp.map((item) => normalizeAttendee(item))
       : Array.isArray(location.state?.attendees)
       ? location.state.attendees.map((item) => normalizeAttendee(item))
-      : DEFAULT_ANALYTICS_DATA.attendees.map((row) => ({ ...row })),
+      : [],
     organizer: organizerProp || DEFAULT_ORGANIZER,
   }));
 
   useEffect(() => {
-    if (eventProp || location.state?.event) {
+    if (initialPassedEvent) {
       return undefined;
     }
 
@@ -166,18 +163,26 @@ export default function OrganizerAnalytics({
             attendees: result.attendees,
             organizer: organizerProp || result.organizer || DEFAULT_ORGANIZER,
           });
+          setLoadError("");
           setCurrentPage(1);
+          setFetchKey(resolvedEventId || "__missing__");
         }
-      } finally {
+      } catch (err) {
         if (!controller.signal.aborted) {
-          setIsLoading(false);
+          setLoadedData({
+            event: null,
+            attendees: [],
+            organizer: organizerProp || DEFAULT_ORGANIZER,
+          });
+          setLoadError(err?.message || "Failed to load event analytics.");
+          setFetchKey(resolvedEventId || "__missing__");
         }
       }
     }
 
     load();
     return () => controller.abort();
-  }, [eventProp, location.state, resolvedEventId, organizerProp]);
+  }, [initialPassedEvent, resolvedEventId, organizerProp]);
 
   // Close row actions dropdown when clicking outside
   useEffect(() => {
@@ -189,6 +194,9 @@ export default function OrganizerAnalytics({
     return () => window.removeEventListener("click", handleOutsideClick);
   }, [openMenuId]);
 
+  const currentTargetKey = resolvedEventId || "__missing__";
+  const isLoading = !initialPassedEvent && fetchKey !== currentTargetKey;
+
   const eventData = loadedData.event;
   const attendees = loadedData.attendees;
   const organizer = organizerProp || loadedData.organizer || DEFAULT_ORGANIZER;
@@ -196,7 +204,7 @@ export default function OrganizerAnalytics({
   // Dynamic category filter pills from event tickets + attendee records
   const categoryOptions = useMemo(() => {
     const names = [];
-    for (const ticket of eventData.tickets || []) {
+    for (const ticket of eventData?.tickets || []) {
       if (ticket?.name && !names.includes(ticket.name)) {
         names.push(ticket.name);
       }
@@ -207,7 +215,7 @@ export default function OrganizerAnalytics({
       }
     }
     return ["All", ...names];
-  }, [eventData.tickets, attendees]);
+  }, [eventData, attendees]);
 
   // Live KPI metrics derived from attendee records
   const metrics = useMemo(() => {
@@ -251,21 +259,14 @@ export default function OrganizerAnalytics({
     });
   }, [attendees, searchQuery, selectedCategory, selectedStatus]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredAttendees.length / PAGE_SIZE));
-  const safePage = Math.min(currentPage, totalPages);
-  const startIdx = (safePage - 1) * PAGE_SIZE;
-  const pageRows = filteredAttendees.slice(startIdx, startIdx + PAGE_SIZE);
-  const pageNumbers = buildPageNumbers(safePage, totalPages);
-
-  const bannerSrc =
-    failedBannerSrc === eventData.image ? defaultBanner : eventData.image;
-
   async function handleStatusChange(attendee, nextStatus) {
+    if (!eventData) return;
     setOpenMenuId(null);
+    const prevStatus = attendee.status;
+    const prevTime = attendee.checkInTime;
     const checkInTime =
       nextStatus === "Checked In" ? formatCheckInTimestamp() : "";
 
-    // Optimistic update so KPI cards and table respond immediately
     setLoadedData((prev) => ({
       ...prev,
       attendees: prev.attendees.map((row) =>
@@ -282,14 +283,23 @@ export default function OrganizerAnalytics({
       checkInTime
     );
 
-    setStatusNotice(
-      result.synced
-        ? `${attendee.name} marked as ${nextStatus}.`
-        : `${attendee.name} marked as ${nextStatus} (local preview).`
-    );
+    if (!result.ok) {
+      setLoadedData((prev) => ({
+        ...prev,
+        attendees: prev.attendees.map((row) =>
+          row.id === attendee.id
+            ? { ...row, status: prevStatus, checkInTime: prevTime }
+            : row
+        ),
+      }));
+      setStatusNotice(result.error || "Failed to update attendee status.");
+    } else {
+      setStatusNotice(`${attendee.name} marked as ${nextStatus}.`);
+    }
+
     window.setTimeout(() => {
       setStatusNotice("");
-    }, 2800);
+    }, 3000);
   }
 
   function handleNavClick(tab) {
@@ -307,75 +317,117 @@ export default function OrganizerAnalytics({
     }
   }
 
-  return (
-    <div className="oa-page">
-      {/* Top Organizer Header */}
-      <header className="oa-header">
-        <div className="oa-header-inner">
+  const headerJsx = (
+    <header className="oa-header">
+      <div className="oa-header-inner">
+        <button
+          type="button"
+          className="oa-brand"
+          onClick={() => navigate("/home")}
+        >
+          <img src={ticketyLogo} alt="Tickety" className="oa-brand-logo" />
+          <span className="oa-brand-text">Tickety</span>
+          <span className="oa-dashboard-badge">ORGANIZER DASHBOARD</span>
+        </button>
+
+        <nav className="oa-nav" aria-label="Organizer navigation">
+          {NAV_TABS.map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              className={`oa-nav-tab ${activeTab === tab ? "active" : ""}`}
+              onClick={() => handleNavClick(tab)}
+            >
+              {tab}
+            </button>
+          ))}
+        </nav>
+
+        <div className="oa-header-right">
           <button
             type="button"
-            className="oa-brand"
-            onClick={() => navigate("/home")}
+            className="oa-icon-btn"
+            aria-label="Search attendees"
+            onClick={() => searchInputRef.current?.focus()}
           >
-            <img src={ticketyLogo} alt="Tickety" className="oa-brand-logo" />
-            <span className="oa-brand-text">Tickety</span>
-            <span className="oa-dashboard-badge">ORGANIZER DASHBOARD</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="M16 16l4 4" strokeLinecap="round" />
+            </svg>
           </button>
 
-          <nav className="oa-nav" aria-label="Organizer navigation">
-            {NAV_TABS.map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                className={`oa-nav-tab ${activeTab === tab ? "active" : ""}`}
-                onClick={() => handleNavClick(tab)}
-              >
-                {tab}
-              </button>
-            ))}
-          </nav>
-
-          <div className="oa-header-right">
-            <button
-              type="button"
-              className="oa-icon-btn"
-              aria-label="Search attendees"
-              onClick={() => searchInputRef.current?.focus()}
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="11" cy="11" r="6.5" />
-                <path d="M16 16l4 4" strokeLinecap="round" />
-              </svg>
-            </button>
-
-            <button
-              type="button"
-              className="oa-icon-btn"
-              aria-label="Notifications"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
-                <path
-                  d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"
-                  strokeLinejoin="round"
-                />
-                <path d="M10.5 20a1.5 1.5 0 0 0 3 0" strokeLinecap="round" />
-              </svg>
-            </button>
-
-            <div className="oa-org-profile">
-              <img
-                src={organizer.avatar}
-                alt={organizer.name}
-                className="oa-org-avatar"
+          <button
+            type="button"
+            className="oa-icon-btn"
+            aria-label="Notifications"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+              <path
+                d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"
+                strokeLinejoin="round"
               />
-              <div className="oa-org-meta">
-                <strong>{organizer.name}</strong>
-                <span>{organizer.role}</span>
-              </div>
+              <path d="M10.5 20a1.5 1.5 0 0 0 3 0" strokeLinecap="round" />
+            </svg>
+          </button>
+
+          <div className="oa-org-profile">
+            <img
+              src={organizer.avatar}
+              alt={organizer.name}
+              className="oa-org-avatar"
+            />
+            <div className="oa-org-meta">
+              <strong>{organizer.name}</strong>
+              <span>{organizer.role}</span>
             </div>
           </div>
         </div>
-      </header>
+      </div>
+    </header>
+  );
+
+  if (isLoading) {
+    return (
+      <div className="oa-page">
+        {headerJsx}
+        <main className="oa-main">
+          <section className="oa-table-card" style={{ padding: "32px" }}>
+            <h2 className="oa-section-title">Loading event analytics...</h2>
+            <p className="oa-cell-muted">
+              Fetching data from MongoDB for event ID: {resolvedEventId}
+            </p>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
+  if (loadError || !eventData) {
+    return (
+      <div className="oa-page">
+        {headerJsx}
+        <main className="oa-main">
+          <section className="oa-table-card" style={{ padding: "32px" }} role="alert">
+            <h2 className="oa-section-title">Unable to load analytics</h2>
+            <p className="oa-cell-muted">{loadError || "Event not found."}</p>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
+  const totalPages = Math.max(1, Math.ceil(filteredAttendees.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIdx = (safePage - 1) * PAGE_SIZE;
+  const pageRows = filteredAttendees.slice(startIdx, startIdx + PAGE_SIZE);
+  const pageNumbers = buildPageNumbers(safePage, totalPages);
+
+  const bannerSrc =
+    failedBannerSrc === eventData.image ? defaultBanner : eventData.image;
+
+  return (
+    <div className="oa-page">
+      {headerJsx}
 
       <main className="oa-main">
         {/* Hero Event Banner */}
@@ -561,16 +613,12 @@ export default function OrganizerAnalytics({
                   </tr>
                 </thead>
                 <tbody>
-                  {isLoading ? (
+                  {pageRows.length === 0 ? (
                     <tr>
                       <td colSpan={9} className="oa-empty-row">
-                        Loading attendee analytics...
-                      </td>
-                    </tr>
-                  ) : pageRows.length === 0 ? (
-                    <tr>
-                      <td colSpan={9} className="oa-empty-row">
-                        No attendees match your current filters.
+                        {attendees.length === 0
+                          ? "No bookings found for this event yet."
+                          : "No attendees match your current filters."}
                       </td>
                     </tr>
                   ) : (

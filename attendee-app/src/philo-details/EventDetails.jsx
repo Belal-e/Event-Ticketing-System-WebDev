@@ -5,86 +5,12 @@ import "../shared/global.css";
 import "./EventDetails.css";
 import defaultEventPoster from "./event-poster.jpg";
 import backIcon from "../assets/back arrow.png";
-import sampleEvents from "../../../data_models/data/events.json";
 
 const MAX_TICKETS_PER_ORDER = 10;
 const NON_BOOKABLE_STATUSES = new Set(["Finished", "Completed", "Cancelled"]);
 
 function normalizeEventId(rawId) {
-  return String(rawId || "").replace(/^:/, "");
-}
-
-const DEFAULT_EVENT = {
-  _id: "al-ahly-vs-zamalek-2026",
-  title: "Al Ahly vs. Zamalek FC",
-  category: "Sports",
-  description:
-    "The Egyptian Super Cup showdown live under the lights at Cairo International Stadium. Details and poster automatically update from the organizer's New Event and Edit Event records.",
-  date: "2026-07-11",
-  time: "21:00",
-  location: {
-    venue: "Cairo Intl. Stadium",
-    address: "Nasr City",
-    city: "Cairo",
-  },
-  image: defaultEventPoster,
-  currency: "EGP",
-  status: "Upcoming",
-  Rating: null,
-  Comments: [],
-  tickets: [
-    {
-      name: "General Admission",
-      price: 100,
-      totalSeats: 300,
-      availableSeats: 250,
-      bookedSeats: 50,
-    },
-  ],
-};
-
-function readStoredEvent(eventId) {
-  if (typeof window === "undefined") return null;
-  try {
-    const listKeys = ["tickety_events", "events", "createdEvents"];
-    for (const key of listKeys) {
-      const raw = window.localStorage.getItem(key);
-      if (!raw) continue;
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        if (eventId) {
-          const match = parsed.find(
-            (item) => String(item?._id ?? item?.id) === String(eventId)
-          );
-          if (match) return match;
-        } else {
-          return parsed[parsed.length - 1];
-        }
-      }
-    }
-
-    const singleKeys = [
-      "tickety_selected_event",
-      "selectedEvent",
-      "latestCreatedEvent",
-    ];
-    for (const key of singleKeys) {
-      const raw = window.localStorage.getItem(key);
-      if (!raw) continue;
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === "object") {
-        if (
-          !eventId ||
-          String(parsed._id ?? parsed.id) === String(eventId)
-        ) {
-          return parsed;
-        }
-      }
-    }
-  } catch {
-    return null;
-  }
-  return null;
+  return String(rawId || "").replace(/^:+/, "").trim();
 }
 
 function formatDisplayDate(dateStr) {
@@ -209,36 +135,41 @@ function normalizeTicketTypes(raw) {
 }
 
 function normalizeEventData(rawEvent) {
-  const source = rawEvent || DEFAULT_EVENT;
-  const location = normalizeLocation(source);
-  const status = String(source.status || "Upcoming");
-  const rawComments = Array.isArray(source.Comments)
-    ? source.Comments
-    : Array.isArray(source.comments)
-    ? source.comments
+  const location = normalizeLocation(rawEvent);
+  const status = String(rawEvent.status || "Upcoming");
+  const rawComments = Array.isArray(rawEvent.Comments)
+    ? rawEvent.Comments
+    : Array.isArray(rawEvent.comments)
+    ? rawEvent.comments
     : [];
 
   return {
-    _id: String(source._id || source.id || "event-details"),
-    title: String(source.title || source.name || "Untitled Event"),
-    category: String(source.category || "Event"),
+    _id: String(rawEvent._id || rawEvent.id || ""),
+    title: String(rawEvent.title || rawEvent.name || "Untitled Event"),
+    category: String(rawEvent.category || "Event"),
     description: String(
-      source.description || "No description provided for this event yet."
+      rawEvent.description || "No description provided for this event yet."
     ),
-    rawDate: String(source.date || ""),
-    displayDate: formatDisplayDate(source.date),
-    displayTime: formatDisplayTime(source),
+    rawDate: String(rawEvent.date || ""),
+    displayDate: formatDisplayDate(rawEvent.date),
+    displayTime: formatDisplayTime(rawEvent),
     location,
-    image: String(source.image || source.poster || source.posterUrl || "").trim() || defaultEventPoster,
-    currency: String(source.currency || "EGP"),
+    image:
+      String(rawEvent.image || rawEvent.poster || rawEvent.posterUrl || "").trim() ||
+      defaultEventPoster,
+    currency: String(rawEvent.currency || "EGP"),
     status,
     isBookable: !NON_BOOKABLE_STATUSES.has(status),
     maxTicketsPerOrder: Math.max(
       1,
-      Number(source.maxTicketsPerOrder ?? source.maxTickets ?? MAX_TICKETS_PER_ORDER)
+      Number(
+        rawEvent.maxTicketsPerOrder ??
+          rawEvent.maxTickets ??
+          MAX_TICKETS_PER_ORDER
+      )
     ),
-    ticketTypes: normalizeTicketTypes(source),
-    rating: source.Rating ?? source.rating ?? null,
+    ticketTypes: normalizeTicketTypes(rawEvent),
+    rating: rawEvent.Rating ?? rawEvent.rating ?? null,
     comments: rawComments,
   };
 }
@@ -272,21 +203,23 @@ export default function EventDetails({ event: eventProp }) {
   const { eventId, id } = useParams();
   const resolvedEventId = normalizeEventId(eventId || id);
 
-  const [fetchedRecord, setFetchedRecord] = useState(null);
-  const [storedOverride, setStoredOverride] = useState(null);
+  const initialPassedEvent = eventProp || location.state?.event || null;
+
+  const [fetchState, setFetchState] = useState({
+    id: "",
+    event: null,
+    error: "",
+  });
   const [bookedDeltaByTier, setBookedDeltaByTier] = useState({});
   const [selectedTierId, setSelectedTierId] = useState("");
   const [ticketCount, setTicketCount] = useState(1);
   const [failedImageSrc, setFailedImageSrc] = useState(null);
   const [purchaseModal, setPurchaseModal] = useState(null);
-  const [commentSummary, setCommentSummary] = useState(null);
-  const [commentSummaryStatus, setCommentSummaryStatus] = useState("idle");
   const [isBooking, setIsBooking] = useState(false);
   const [bookingError, setBookingError] = useState("");
 
-  // Attempt to load event from backend API when a route ID is present
   useEffect(() => {
-    if (eventProp || location.state?.event || !resolvedEventId) {
+    if (initialPassedEvent || !resolvedEventId) {
       return undefined;
     }
 
@@ -298,65 +231,72 @@ export default function EventDetails({ event: eventProp }) {
           `/api/event/${encodeURIComponent(resolvedEventId)}`,
           { signal: controller.signal }
         );
-        if (!res.ok) return;
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+          if (!controller.signal.aborted) {
+            setFetchState({
+              id: resolvedEventId,
+              event: null,
+              error: data?.error || `Failed to load event (HTTP ${res.status}).`,
+            });
+          }
+          return;
+        }
+
         const eventPayload = data?.event || data;
-        if (
-          eventPayload &&
-          typeof eventPayload === "object" &&
-          !controller.signal.aborted
-        ) {
-          setFetchedRecord({ id: resolvedEventId, event: eventPayload });
+        if (!controller.signal.aborted) {
+          if (eventPayload && typeof eventPayload === "object") {
+            setFetchState({
+              id: resolvedEventId,
+              event: eventPayload,
+              error: "",
+            });
+          } else {
+            setFetchState({
+              id: resolvedEventId,
+              event: null,
+              error: "Event not found.",
+            });
+          }
         }
       } catch {
-        // Offline or endpoint not yet mounted — fall back gracefully
+        if (!controller.signal.aborted) {
+          setFetchState({
+            id: resolvedEventId,
+            event: null,
+            error: "Could not connect to the backend server.",
+          });
+        }
       }
     }
 
     loadEventFromApi();
     return () => controller.abort();
-  }, [eventProp, location.state, resolvedEventId]);
+  }, [initialPassedEvent, resolvedEventId]);
 
-  // Listen for organizer Create/Edit updates persisted to localStorage
-  useEffect(() => {
-    if (eventProp || location.state?.event) return undefined;
+  const isLoading =
+    !initialPassedEvent &&
+    Boolean(resolvedEventId) &&
+    fetchState.id !== resolvedEventId;
 
-    function handleStorageChange() {
-      const updated = readStoredEvent(resolvedEventId);
-      if (updated) {
-        setStoredOverride(updated);
-        setBookedDeltaByTier({});
-      }
-    }
+  const rawEvent = initialPassedEvent
+    ? initialPassedEvent
+    : fetchState.id === resolvedEventId
+    ? fetchState.event
+    : null;
 
-    window.addEventListener("storage", handleStorageChange);
-    return () => window.removeEventListener("storage", handleStorageChange);
-  }, [eventProp, location.state, resolvedEventId]);
-
-  const sampleMatch = useMemo(() => {
-    if (!resolvedEventId) return null;
-    return (
-      sampleEvents.find(
-        (item) => String(item._id) === String(resolvedEventId)
-      ) || null
-    );
-  }, [resolvedEventId]);
+  const loadError = !initialPassedEvent
+    ? !resolvedEventId
+      ? "Missing event ID in URL."
+      : fetchState.id === resolvedEventId
+      ? fetchState.error
+      : ""
+    : "";
 
   const eventData = useMemo(() => {
-    const apiEvent =
-      fetchedRecord && fetchedRecord.id === resolvedEventId
-        ? fetchedRecord.event
-        : null;
-    const raw =
-      eventProp ||
-      location.state?.event ||
-      apiEvent ||
-      storedOverride ||
-      readStoredEvent(resolvedEventId) ||
-      sampleMatch ||
-      DEFAULT_EVENT;
-
-    const normalized = normalizeEventData(raw);
+    if (!rawEvent) return null;
+    const normalized = normalizeEventData(rawEvent);
     return {
       ...normalized,
       ticketTypes: normalized.ticketTypes.map((tier) => {
@@ -368,72 +308,31 @@ export default function EventDetails({ event: eventProp }) {
         };
       }),
     };
-  }, [
-    eventProp,
-    location.state,
-    fetchedRecord,
-    resolvedEventId,
-    storedOverride,
-    sampleMatch,
-    bookedDeltaByTier,
-  ]);
-
-  useEffect(() => {
-  if (!eventData.comments.length || !resolvedEventId) {
-    setCommentSummary(null);
-    setCommentSummaryStatus("idle");
-    return undefined;
-  }
-
-  const controller = new AbortController();
-  setCommentSummaryStatus("loading");
-
-  async function loadCommentSummary() {
-    try {
-      const res = await fetch(
-        `/api/event/${encodeURIComponent(resolvedEventId)}/summary`,
-         { signal: controller.signal }
-      );
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "Could not load summary.");
-      if (!controller.signal.aborted) {
-        setCommentSummary(data);
-        setCommentSummaryStatus("ready");
-      }
-      } catch (error) {
-      if (!controller.signal.aborted) {
-        setCommentSummary(null);
-        setCommentSummaryStatus("error");
-        console.error(error);
-      }
-    }
-  }
-
-    loadCommentSummary();
-    return () => controller.abort();
-  }, [resolvedEventId, eventData.comments.length]);
+  }, [rawEvent, bookedDeltaByTier]);
 
   const firstAvailableTier = useMemo(() => {
+    if (!eventData) return null;
     return (
       eventData.ticketTypes.find((tier) => tier.availableTickets > 0) ||
       eventData.ticketTypes[0] ||
       null
     );
-  }, [eventData.ticketTypes]);
+  }, [eventData]);
 
   const selectedTier = useMemo(() => {
+    if (!eventData) return null;
     return (
       eventData.ticketTypes.find((tier) => tier.id === selectedTierId) ||
       firstAvailableTier
     );
-  }, [eventData.ticketTypes, firstAvailableTier, selectedTierId]);
+  }, [eventData, firstAvailableTier, selectedTierId]);
 
   const maxSelectableTickets = useMemo(() => {
-    if (!eventData.isBookable || !selectedTier || selectedTier.availableTickets <= 0) {
+    if (!eventData?.isBookable || !selectedTier || selectedTier.availableTickets <= 0) {
       return 0;
     }
     return Math.min(selectedTier.availableTickets, eventData.maxTicketsPerOrder);
-  }, [eventData.isBookable, selectedTier, eventData.maxTicketsPerOrder]);
+  }, [eventData, selectedTier]);
 
   const effectiveTicketCount =
     maxSelectableTickets === 0
@@ -441,27 +340,6 @@ export default function EventDetails({ event: eventProp }) {
       : Math.min(Math.max(1, ticketCount), maxSelectableTickets);
 
   const totalPrice = selectedTier ? effectiveTicketCount * selectedTier.price : 0;
-
-  const posterSrc =
-    failedImageSrc === eventData.image ? defaultEventPoster : eventData.image;
-
-  const locationSummary = [eventData.location.venue, eventData.location.city]
-    .filter(Boolean)
-    .join(", ");
-
-  const mapQuery = [
-    eventData.location.venue,
-    eventData.location.address,
-    eventData.location.city,
-  ]
-    .filter(Boolean)
-    .join(", ");
-
-  const mapUrl = mapQuery
-    ? `https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed`
-    : "";
-
-  const statusClass = eventData.status.toLowerCase();
 
   function handleIncrementTickets() {
     if (maxSelectableTickets === 0) return;
@@ -474,6 +352,7 @@ export default function EventDetails({ event: eventProp }) {
   }
 
   function handleSelectTier(tierId) {
+    if (!eventData) return;
     setSelectedTierId(tierId);
     const target = eventData.ticketTypes.find((tier) => tier.id === tierId);
     if (
@@ -488,6 +367,7 @@ export default function EventDetails({ event: eventProp }) {
 
   async function handleConfirmBuy() {
     if (
+      !eventData ||
       !eventData.isBookable ||
       !selectedTier ||
       effectiveTicketCount <= 0 ||
@@ -521,42 +401,18 @@ export default function EventDetails({ event: eventProp }) {
         }
       );
 
-      if (response.status === 401 || response.status === 403) {
-        const errBody = await response.json().catch(() => ({}));
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
         setBookingError(
-          errBody.error || "Please log in as an attendee to complete your booking."
+          data?.error ||
+            (response.status === 401 || response.status === 403
+              ? "Please log in as an attendee to complete your booking."
+              : `Booking failed (HTTP ${response.status}).`)
         );
         return;
       }
 
-      if (response.ok) {
-        const data = await response.json();
-        setBookedDeltaByTier((prev) => ({
-          ...prev,
-          [selectedTier.id]: (prev[selectedTier.id] || 0) + effectiveTicketCount,
-        }));
-        setPurchaseModal({
-          status: "confirmed",
-          eventTitle: eventData.title,
-          ticketTypeName: selectedTier.name,
-          quantity: effectiveTicketCount,
-          total: data.booking?.totalPrice ?? totalPrice,
-          currency: eventData.currency,
-          ticketCode: data.booking?.ticketCode || "",
-        });
-        return;
-      }
-
-      // Bad request / conflict / server error — show API error when backend responds
-      if (response.status >= 400 && response.status < 500) {
-        const errBody = await response.json().catch(() => ({}));
-        if (errBody.error) {
-          setBookingError(errBody.error);
-          return;
-        }
-      }
-
-      // Otherwise fall back to optimistic local confirmation for offline preview
       setBookedDeltaByTier((prev) => ({
         ...prev,
         [selectedTier.id]: (prev[selectedTier.id] || 0) + effectiveTicketCount,
@@ -566,29 +422,91 @@ export default function EventDetails({ event: eventProp }) {
         eventTitle: eventData.title,
         ticketTypeName: selectedTier.name,
         quantity: effectiveTicketCount,
-        total: totalPrice,
+        total: data.booking?.totalPrice ?? totalPrice,
         currency: eventData.currency,
-        ticketCode: "",
+        ticketCode: data.booking?.ticketCode || "",
       });
     } catch {
-      // Backend offline — preserve optimistic local preview confirmation
-      setBookedDeltaByTier((prev) => ({
-        ...prev,
-        [selectedTier.id]: (prev[selectedTier.id] || 0) + effectiveTicketCount,
-      }));
-      setPurchaseModal({
-        status: "confirmed",
-        eventTitle: eventData.title,
-        ticketTypeName: selectedTier.name,
-        quantity: effectiveTicketCount,
-        total: totalPrice,
-        currency: eventData.currency,
-        ticketCode: "",
-      });
+      setBookingError("Could not connect to the backend server to complete booking.");
     } finally {
       setIsBooking(false);
     }
   }
+
+  if (isLoading) {
+    return (
+      <div className="page-wrapper ed-page">
+        <Navbar
+          userAvatar="https://placehold.co/60x60/111111/FFFFFF?text=LH"
+          onOpenEvents={() => navigate("/all-events")}
+        />
+        <main className="ed-container">
+          <div className="ed-top-bar">
+            <button
+              type="button"
+              className="ed-back-btn"
+              onClick={() => navigate(-1)}
+              aria-label="Go back"
+            >
+              <img src={backIcon} alt="" />
+            </button>
+          </div>
+          <section className="ed-info-card">
+            <h3>Loading event from database...</h3>
+            <p className="ed-description">Fetching details for event ID: {resolvedEventId}</p>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
+  if (loadError || !eventData) {
+    return (
+      <div className="page-wrapper ed-page">
+        <Navbar
+          userAvatar="https://placehold.co/60x60/111111/FFFFFF?text=LH"
+          onOpenEvents={() => navigate("/all-events")}
+        />
+        <main className="ed-container">
+          <div className="ed-top-bar">
+            <button
+              type="button"
+              className="ed-back-btn"
+              onClick={() => navigate(-1)}
+              aria-label="Go back"
+            >
+              <img src={backIcon} alt="" />
+            </button>
+          </div>
+          <section className="ed-info-card" role="alert">
+            <h3>Unable to load event</h3>
+            <p className="ed-description">{loadError || "Event not found."}</p>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
+  const posterSrc =
+    failedImageSrc === eventData.image ? defaultEventPoster : eventData.image;
+
+  const locationSummary = [eventData.location.venue, eventData.location.city]
+    .filter(Boolean)
+    .join(", ");
+
+  const mapQuery = [
+    eventData.location.venue,
+    eventData.location.address,
+    eventData.location.city,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  const mapUrl = mapQuery
+    ? `https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed`
+    : "";
+
+  const statusClass = eventData.status.toLowerCase();
 
   const buyButtonLabel = !eventData.isBookable
     ? eventData.status
@@ -600,7 +518,7 @@ export default function EventDetails({ event: eventProp }) {
     <div className="page-wrapper ed-page">
       <Navbar
         userAvatar="https://placehold.co/60x60/111111/FFFFFF?text=LH"
-        onOpenEvents={() => navigate("/attendee-homepage")}
+        onOpenEvents={() => navigate("/all-events")}
       />
 
       <main className="ed-container">
