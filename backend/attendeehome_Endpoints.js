@@ -1,5 +1,6 @@
 import express from "express";
-import { Events } from "./Database_Connection.js";
+import { Events, Users } from "./Database_Connection.js";
+import { authenticateToken } from "./auth.js";
 
 const router = express.Router();
 
@@ -43,5 +44,19 @@ router.get("/", async (req, res) => {
         res.status(500).json({ error: "Failed to load events" });
     }
 })
+
+router.get("/me", authenticateToken, async (req, res) => {
+  try {
+    const user = await Users.findById(req.user.sub)
+      .select("firstName lastName profileImage")
+      .lean();
+
+    if (!user) return res.status(404).json({ error: "User not found" });
+    res.json(user);
+  } catch (err) {
+    console.error("User profile route error:", err);
+    res.status(500).json({ error: "Failed to load user" });
+  }
+});
 
 export default router; //Makes this whole mini-router importable by index.js
