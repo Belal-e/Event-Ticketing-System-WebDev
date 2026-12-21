@@ -4,6 +4,7 @@ import "../shared/global.css";
 import "./OrganizerAnalytics.css";
 import ticketyLogo from "../../../shared/imgs/Tickety logo.png";
 import defaultBanner from "./event-banner.jpg";
+import Navbar from "../shared/Components";
 import {
   DEFAULT_ORGANIZER,
   fetchEventAnalytics,
@@ -24,7 +25,7 @@ const REPORT_REASONS = [
 ];
 
 const PAGE_SIZE = 7;
-const NAV_TABS = ["Events", "Attendees", "Sales & Revenue", "Check-in", "Settings"];
+const NAV_TABS = ["Attendees", "Sales & Revenue", "Check-in", "Settings"];
 const STATUS_FILTERS = ["All", "Checked-In", "Not Checked In", "No-Show"];
 
 const CATEGORY_BADGE_CLASS = [
@@ -385,16 +386,6 @@ export default function OrganizerAnalytics({
   const headerJsx = (
     <header className="oa-header">
       <div className="oa-header-inner">
-        <button
-          type="button"
-          className="oa-brand"
-          onClick={() => navigate("/home")}
-        >
-          <img src={ticketyLogo} alt="Tickety" className="oa-brand-logo" />
-          <span className="oa-brand-text">Tickety</span>
-          <span className="oa-dashboard-badge">ORGANIZER DASHBOARD</span>
-        </button>
-
         <nav className="oa-nav" aria-label="Organizer navigation">
           {NAV_TABS.map((tab) => (
             <button
@@ -407,46 +398,6 @@ export default function OrganizerAnalytics({
             </button>
           ))}
         </nav>
-
-        <div className="oa-header-right">
-          <button
-            type="button"
-            className="oa-icon-btn"
-            aria-label="Search attendees"
-            onClick={() => searchInputRef.current?.focus()}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="11" cy="11" r="6.5" />
-              <path d="M16 16l4 4" strokeLinecap="round" />
-            </svg>
-          </button>
-
-          <button
-            type="button"
-            className="oa-icon-btn"
-            aria-label="Notifications"
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
-              <path
-                d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"
-                strokeLinejoin="round"
-              />
-              <path d="M10.5 20a1.5 1.5 0 0 0 3 0" strokeLinecap="round" />
-            </svg>
-          </button>
-
-          <div className="oa-org-profile">
-            <img
-              src={organizer.avatar}
-              alt={organizer.name}
-              className="oa-org-avatar"
-            />
-            <div className="oa-org-meta">
-              <strong>{organizer.name}</strong>
-              <span>{organizer.role}</span>
-            </div>
-          </div>
-        </div>
       </div>
     </header>
   );
@@ -454,6 +405,7 @@ export default function OrganizerAnalytics({
   if (isLoading) {
     return (
       <div className="oa-page">
+        <Navbar/>
         {headerJsx}
         <main className="oa-main">
           <section className="oa-table-card" style={{ padding: "32px" }}>
@@ -470,6 +422,7 @@ export default function OrganizerAnalytics({
   if (loadError || !eventData) {
     return (
       <div className="oa-page">
+                <Navbar/>
         {headerJsx}
         <main className="oa-main">
           <section className="oa-table-card" style={{ padding: "32px" }} role="alert">
@@ -492,6 +445,7 @@ export default function OrganizerAnalytics({
 
   return (
     <div className="oa-page">
+              <Navbar/>
       {headerJsx}
 
       <main className="oa-main">

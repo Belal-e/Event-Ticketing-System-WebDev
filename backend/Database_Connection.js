@@ -96,9 +96,27 @@ const BookingsSchema = new mongoose.Schema({
         enum: ["Checked In", "Not Checked In", "No-Show"],
         default: "Not Checked In"
     },
-    checkInTime: { type: String, default: "" }
+    checkInTime: { type: String, default: "" },
+    //flagging fields for OrganizerAnalytics (Philo)
+    flaggedByOrganizer: { type: Boolean, default: false },
+    flagReason: { type: String, default: "" }
+})
+
+//Reports Schema (Philo)
+const ReportsSchema = new mongoose.Schema({
+    reporterId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true },
+    reporterRole: { type: String, enum: ["Organizer", "Attendee"], required: true },
+    reportedUserId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users' },
+    reportedRole: { type: String, enum: ["Organizer", "Attendee"], required: true },
+    eventId: { type: mongoose.Schema.Types.ObjectId, ref: 'Events', required: true },
+    bookingId: { type: mongoose.Schema.Types.ObjectId, ref: 'Bookings' },
+    reason: { type: String, required: true },
+    details: { type: String, default: "" },
+    status: { type: String, enum: ["Open", "Reviewed", "Resolved"], default: "Open" },
+    createdAt: { type: Date, default: Date.now }
 })
 
 export const Events = mongoose.model("Events", EventsSchema);
 export const Users = mongoose.model("Users", UsersSchema);
 export const Bookings = mongoose.model("Bookings", BookingsSchema);
+export const Reports = mongoose.model("Reports", ReportsSchema);

@@ -3,69 +3,7 @@ import "../shared/global.css";
 import "./OrganizerHome.css";
 import Navbar from "../shared/Components";
 
-const EVENT_SECTIONS = [
-  {
-    id: "activeev",
-    title: "Active events",
-    featured:[
-
-    {
-      id: 1,
-      name: "Saad El Oud",
-      date: "Nov 21",
-      time: "8:00 PM",
-      venue: "Cairo Jazz Club",
-      image: "https://placehold.co/400x220/7B2189/FFFFFF?text=Saad+El+Oud",
-    },
-          {
-        id: 2,
-      name: "RB Symphonic",
-            date: "Dec 5",
-      time: "5:00 PM",
-      venue: "Cairo Jazz Club",
-      image: "https://placehold.co/400x220/C61B8D/FFFFFF?text=RB+Symphonic",
-      },
-    ],
-    subEvents: []
-  },
-  {
-    id: "prevev",
-    title: "Previous events",
-    featured:[],
-    subEvents: [
-      {
-        id: 3,
-      name: "Al Ahly v. Zamalek FC",
-      image: "https://placehold.co/400x220/C61B8D/FFFFFF?text=Ahly+vs+Zamalek",
-      },
-      {
-        id: 4,
-        name: "Abu Dhabi GP",
-        image: "https://placehold.co/300x160/1A1A1A/FFFFFF?text=Abu+Dhabi+GP",
-      },
-      {
-        id: 5,
-        name: "EGY vs ALG",
-        image: "https://placehold.co/300x160/7B2189/FFFFFF?text=EGY+vs+ALG",
-      },
-      {
-        id: 6,
-        name: "Taha Desouky",
-        image: "https://placehold.co/400x220/DE178B/FFFFFF?text=Taha+Desouky",
-      },
-      {
-        id: 7,
-        name: "Max Amini",
-        image: "https://placehold.co/300x160/89228A/FFFFFF?text=Max+Amini",
-      },
-      {
-        id: 8,
-        name: "Ahmed Amin",
-        image: "https://placehold.co/300x160/B61C8C/FFFFFF?text=Ahmed+Amin",
-      },
-    ],
-  },
-];
+import {useEffect, useState} from "react";
 
 function HeroBanner({ companyName, companyLogo, onOpenCategory, numEvents, numAttendees }) {
   return (
@@ -80,8 +18,8 @@ function HeroBanner({ companyName, companyLogo, onOpenCategory, numEvents, numAt
 
       <div className="hero-right">
         <h1>{numEvents} events</h1>
-        <h1>{numAttendees} attendees</h1>
-        <button className="cat-btn" onClick={() => onOpenCategory("statistics")}>
+        <h1>{numAttendees} tickets booked</h1>
+        <button className="cat-btn" onClick={() => navigate("/analytics")}>
           <span>Statistics</span>
           <span>📊</span>
         </button>
@@ -139,12 +77,65 @@ function CategorySection({ section, onViewAll, onAdd, visibleAdd , onEdit, onDel
 
 export default function OrganizerHome() {
   const navigate = useNavigate();
+  const [data, setData] = useState({ sections: [], numEvents: 0, ticketsBooked: 0 });
 
-  function handleOpenEvents(category) {
-    navigate('/events/all')
+  useEffect(() => {
+    fetch("http://localhost:3000/organizer-homepage", {
+      headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+    })
+      .then((res) => {
+        if (res.status === 401 || res.status === 403) {
+          navigate("/login");
+          return null;
+        }
+        if (!res.ok) throw new Error("Server error");
+        return res.json();
+      })
+      .then((result) => { if (result) setData(result); })
+      .catch((err) => console.error("Failed to fetch organizer events:", err));
+  }, [navigate]);
+  const [sections, setSections] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(null);
+
+// useEffect(() => {
+//   fetch("http://localhost:3000/organizer-homepage")
+//     .then((res) => {
+//       if (!res.ok) throw new Error("Server error");
+//       return res.json();
+//     })
+//     .then((data) => setSections(data))
+//     .catch((err) => console.error("Failed to fetch home events:", err))
+//     .finally(() => setLoading(false));
+
+//   const token = localStorage.getItem("token");
+//     if (token) {
+//       fetch("http://localhost:3000/organizer-homepage/me", {
+//         headers: { Authorization: `Bearer ${token}` },
+//       })
+//         .then((res) => {
+//           if (res.status === 401 || res.status === 403) {
+//             localStorage.removeItem("token");
+//             return null;
+//           }
+//           return res.ok ? res.json() : null;
+//         })
+//         .then((data) => {
+//           if (data) setUser(data);
+//         })
+//         .catch((err) => console.error("Failed to fetch user:", err));
+//     }
+// }, []);
+
+  function handlePastEvents(category) {
+    navigate('/events/all?period=past')
   }
 
-    function handleNewEvent() {
+  function handleOpenEvents(category) {
+    navigate('/events/all?period=future')
+  }
+
+  function handleNewEvent() {
     navigate('/events/add')
   }
 
@@ -198,36 +189,49 @@ export default function OrganizerHome() {
     }
   }
 
+  const initials =
+    `${user?.firstName?.[0] || ""}${user?.lastName?.[0] || ""}`.toUpperCase();
+  const avatarUrl =
+    user?.profileImage ||
+    `https://placehold.co/60x60/111111/FFFFFF?text=${initials}`;
+
+
   return (
     <div className="page-wrapper">
       <Navbar
-        userAvatar="https://placehold.co/60x60/111111/FFFFFF?text={}"
+        userAvatar={avatarUrl}
         onOpenEvents={handleOpenEvents}
       />
 
       <main className="content-container">
         <HeroBanner
-          companyName="AERO Entertainment Inc."
-          companyLogo="https://placehold.co/128x128/111111/FFFFFF?text=A"
-          numEvents="22"
-          numAttendees="21229"
+          companyName="{user?.firstName}"
+          numEvents="{data.numEvents}"
+          numAttendees="{data.ticketsBooked}"
           onOpenCategory={handleOpenEvents}
         />
 
-        {EVENT_SECTIONS.map((section) => (
-          <CategorySection
-            key={section.id}
-            section={section}
-            onViewAll={() => handleOpenEvents()}
-            onAdd={() => handleNewEvent()}
-            visibleAdd={section.id === 'activeev'}
-            onEdit={handleEditEvent}
-            onDelete={handleDeleteEvent}
-          />
-        ))}
+       {/* {loading ? (
+          <p style={{ textAlign: "center" }}>Loading events...</p>
+        ) : ( */}
+          {data.sections.map((section) => (
+            <CategorySection
+              key={section.id}
+              section={section}
+              onViewAll={() => handleOpenEvents(section.id)}
+              onAdd={() => handleNewEvent()}
+              visibleAdd={section.id === 'activeev'}
+              onEdit={handleEditEvent}
+              onDelete={handleDeleteEvent}
+            />
+          ))}
+        {/*)}*/}
 
         <footer className="page-footer">
           <button className="logout-btn" onClick={handle_logout}>Log out</button>
+          <button className="logout-btn" onClick={handleNewEvent}>New event</button>
+          <button className="logout-btn" onClick={handleOpenEvents}>All active events</button>
+          <button className="logout-btn" onClick={handlePastEvents}>All past events</button>
         </footer>
       </main>
     </div>

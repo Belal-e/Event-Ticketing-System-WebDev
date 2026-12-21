@@ -34,3 +34,19 @@ export async function createNewEvent(data) {
 
     return response;
 }
+
+export async function deleteEvent(eventId) {
+    const token = localStorage.getItem("token");
+    const headers = {};
+
+    if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const response = await fetch(`/api/event/${eventId}`, {
+        method: 'DELETE',
+        headers,
+    });
+
+    return response;
+}

@@ -29,7 +29,7 @@ export function Navbar({ userAvatar, onOpenEvents }) {
       <nav className="nav-pills">
         <button
           type="button"
-          className={`nav-btn ${pathname === "/home" ? "active" : ""}`}
+          className={`nav-btn ${pathname !== "/analytics" ? "active" : ""}`}
           onClick={() => navigate("/home")}
         >
           Home
@@ -39,14 +39,7 @@ export function Navbar({ userAvatar, onOpenEvents }) {
           className={`nav-btn ${pathname === "/analytics" ? "active" : ""}`}
           onClick={() => navigate("/analytics")}
         >
-          Events
-        </button>
-        <button
-          type="button"
-          className={`nav-btn ${pathname === "/events/add" ? "active" : ""}`}
-          onClick={() => navigate("/events/add")}
-        >
-          Tickets
+          Analytics
         </button>
         <button
           type="button"
