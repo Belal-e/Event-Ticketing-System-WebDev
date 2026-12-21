@@ -150,9 +150,18 @@ export default function AttendeeHome() {
   const navigate = useNavigate();
 
   function handleOpenEvents(category) {
-    // TODO: Wire up to Ziad's All Events route once React Router is added
-    // Example: navigate(`/events?category=${category}`);
-    console.log("Navigate to All Events with filter:", category);
+    const categoryMap = {
+    concerts: "Concert",
+    sports: "Sports",
+    standup: "Theater",
+    };
+
+    if (category) {
+      const selectedCategory = categoryMap[category] || category;
+      navigate(`/all-events?category=${encodeURIComponent(selectedCategory)}`);
+    } else {
+      navigate("/all-events");
+    }
   }
 
   function handle_logout(){

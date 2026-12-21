@@ -251,4 +251,204 @@ router.post('/', authenticateToken, async (req, res) => {
         }
 });
 
+
+// Get All Events
+router.get('/', async (req, res) => {
+    try {
+        const events = await Events.find().sort({ date: 1 });
+        res.status(200).json(events);
+    }
+    catch (err) {
+        console.log(err);
+        res.status(500).json({ error: "Failed to fetch events." });
+    }
+});
+
+
+// Getting One Event
+router.get('/:id', async (req, res) => {
+    try{
+
+        // Search for the event using the ID received in the URL.
+        const event = await Event.findById(req.params.id);
+
+        // Return 404 if the event does not exist.
+        if (!event){
+            return res.status(404).json({
+                error: "Event not found."
+            });
+        }
+
+        // Return the event information.
+        return res.status(200).json(event);
+    } catch (err){
+        // Handle invalid IDs or database errors.
+        return res.status(500).json({
+            error: "Failed to fetch event."
+        });
+    }
+});
+
+
+// Updating an Event (Organizer only)
+router.put('/:id', authenticateToken, async (req, res) => {
+    // Check that the logged-in user is an organizer
+    if (req.user.role !== "Organizer") {
+        return res.sendStatus(403);    
+    }
+
+    try{
+        // Find the event using its ID and verify that it belongs to the currently logged-in organizer.
+        const event = await Events.findOne({
+            _id: req.params.id,
+            organizerId: req.user.sub
+        });
+
+        // Return 404 if the event does not exist or does not belong to this organizer.
+        if (!event) {
+            return res.status(404).json({error: "Event not found."});
+        }
+
+
+        // Extract the updated information sent from the frontend.
+        const {title, description, category, date, time, location, tickets, image} = req.body;
+
+        // Validate the required event information.
+        if (
+            !title?.trim() ||
+            !description?.trim() ||
+            !category ||
+            !isValidDate(date) ||
+            !isValidTime(time) ||
+            !location?.venue?.trim() ||
+            !location?.address?.trim() ||
+            !location?.city?.trim() ||
+            !Array.isArray(tickets) ||
+            tickets.length === 0
+        ) {
+            return res.status(400).json({
+                error: "Invalid event information."
+            });
+        }
+
+        // Store the updated ticket types.
+        const updatedTickets = [];
+
+        for (const ticket of tickets) {
+
+            // Read and clean the ticket information.
+            const name = ticket.name?.trim();
+            const price = Number(ticket.price);
+            const totalSeats = Number(ticket.totalSeats);
+
+            // Check that the ticket information is valid.
+            if (
+                !name ||
+                !Number.isFinite(price) ||
+                price < 0 ||
+                !Number.isInteger(totalSeats) ||
+                totalSeats <= 0
+            ) {
+                return res.status(400).json({
+                    error: "Invalid ticket information."
+                });
+            }
+
+            // Find the existing ticket type.
+            // First try its ID, then fall back to its name.
+            const oldTicket =
+                event.tickets.id(ticket._id) ||
+                event.tickets.find(t => t.name === name);
+
+            // Preserve the number of seats already booked.
+            // New ticket types start with zero booked seats.
+            const bookedSeats = oldTicket
+                ? oldTicket.bookedSeats
+                : 0;
+
+            // Do not allow the organizer to reduce total capacity
+            // below the number of seats already booked.
+            if (totalSeats < bookedSeats) {
+                return res.status(400).json({
+                    error: `Total seats cannot be less than ${bookedSeats} already booked seats.`
+                });
+            }
+
+            // Add the updated ticket while preserving its booked seats.
+            updatedTickets.push({
+                ...(oldTicket ? { _id: oldTicket._id } : {}),
+                name,
+                price,
+                totalSeats,
+                bookedSeats,
+
+                // Available seats = total seats - booked seats.
+                availableSeats: totalSeats - bookedSeats
+            });
+        }
+
+        // Update the event's basic information.
+        event.title = title.trim();
+        event.description = description.trim();
+        event.category = category;
+        event.date = date;
+        event.time = time;
+        event.location = location;
+
+        // Replace the old ticket list with the updated ticket list.
+        event.tickets = updatedTickets;
+
+        // Update the image only if a new image was provided. Otherwise, keep the existing image.
+        if (image !== undefined && image !== "") {
+            event.image = image;
+        }
+
+        // Save the updated event in MongoDB.
+        await event.save();
+
+        // Return the updated event to the frontend.
+        return res.status(200).json({message: "Event updated successfully.", event});
+        
+    } catch (err){
+        // Print the error in the backend terminal for debugging.
+        console.log(err);
+
+        // Return an error response to the frontend.
+        return res.status(500).json({error: "Event update failed."});
+    }
+});
+
+
+// Deleting an event. (Organizer only)
+router.delete('/:id', authenticateToken, async (req, res) => {
+    // Check that the logged-in user is an organizer.
+    if (req.user.role !== "Organizer") {
+        return res.sendStatus(403);
+    }
+
+    try {
+        // Find the event using its ID and organizer ID.
+        const event = await Events.findOne({
+            _id: req.params.id,
+            organizerId: req.user.sub
+        });
+
+        // Check if the event exists and belongs to this organizer.
+        if (!event) {
+            return res.status(404).json({error: "Event not found."});
+        }
+
+        // Delete only the event from the Events collection.
+        await Events.findByIdAndDelete(event._id);
+
+        // Send a success response.
+        return res.status(200).json({message: "Event deleted successfully."});
+    } catch (err){
+        // Display the error in the backend terminal.
+        console.log(err);
+
+        // Send an error response.
+        return res.status(500).json({error: "Event deletion failed."});
+    }
+});
 export default router;

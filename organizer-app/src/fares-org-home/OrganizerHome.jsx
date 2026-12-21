@@ -115,7 +115,7 @@ function HeroBanner({ companyName, companyLogo, onOpenCategory, numEvents, numAt
   );
 }
 
-function CategorySection({ section, onViewAll, onAdd, visibleAdd }) {
+function CategorySection({ section, onViewAll, onAdd, visibleAdd , onEdit, onDelete}) {
   // TODO: Hide add button if visibleAdd is false
   return (
     <section className="category-section">
@@ -140,8 +140,8 @@ function CategorySection({ section, onViewAll, onAdd, visibleAdd }) {
             <p>{event.venue}</p>
           </div>
           <div className="featured-img">
-            <button className="view-all-btn">Edit</button>
-            <button className="view-all-btn">Delete</button>
+            <button className="view-all-btn" onClick={() => onEdit(event.id)}>Edit</button>
+            <button className="view-all-btn" onClick={() => onDelete(event.id)}>Delete</button>
           </div>
         </section>
                 ))}
@@ -178,6 +178,51 @@ export default function OrganizerHome() {
     navigate('/login');
   }
 
+
+  function handleEditEvent(eventId) {
+  navigate(`/events/${eventId}/edit`);
+  }
+
+  async function handleDeleteEvent(eventId){
+    // Ask for confirmation before deleting.
+    const confirmed = window.confirm("Are you sure you want to delete this event?");
+
+     if (!confirmed) {
+        return;
+    }
+
+    try{
+      const token = localStorage.getItem('token');
+
+      const response = await fetch(`http://localhost:3000/event/${eventId}`, {
+            method: 'DELETE',
+            headers: {
+                'Authorization': `Bearer ${token}`
+            }
+        });
+
+        const result = await response.json();
+
+        if (response.status === 401 || response.status === 403) {
+            localStorage.removeItem('token');
+            navigate('/login');
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error(result.error || 'Failed to delete event.');
+        }
+
+        alert("Event deleted successfully.");
+
+        // Refresh the dashboard to reflect the deletion.
+        window.location.reload();
+    } catch(err){
+        console.error("Error deleting event:", err);
+        alert(err.message);
+    }
+  }
+
   return (
     <div className="page-wrapper">
       <Navbar
@@ -201,6 +246,8 @@ export default function OrganizerHome() {
             onViewAll={() => handleOpenEvents(section.id)}
             onAdd={() => handleNewEvent()}
             visibleAdd={section.id === 'activeev'}
+            onEdit={handleEditEvent}
+            onDelete={handleDeleteEvent}
           />
         ))}
 
