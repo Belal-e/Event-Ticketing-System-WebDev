@@ -274,6 +274,8 @@ export default function EventDetails({ event: eventProp }) {
   const [purchaseModal, setPurchaseModal] = useState(null);
   const [commentSummary, setCommentSummary] = useState(null);
   const [commentSummaryStatus, setCommentSummaryStatus] = useState("idle");
+  const [isBooking, setIsBooking] = useState(false);
+  const [bookingError, setBookingError] = useState("");
 
   // Attempt to load event from backend API when a route ID is present
   useEffect(() => {
@@ -477,7 +479,7 @@ export default function EventDetails({ event: eventProp }) {
     }
   }
 
-  function handleConfirmBuy() {
+  async function handleConfirmBuy() {
     if (
       !eventData.isBookable ||
       !selectedTier ||
@@ -487,19 +489,98 @@ export default function EventDetails({ event: eventProp }) {
       return;
     }
 
-    setBookedDeltaByTier((prev) => ({
-      ...prev,
-      [selectedTier.id]: (prev[selectedTier.id] || 0) + effectiveTicketCount,
-    }));
+    setBookingError("");
+    setIsBooking(true);
 
-    setPurchaseModal({
-      status: "confirmed",
-      eventTitle: eventData.title,
-      ticketTypeName: selectedTier.name,
-      quantity: effectiveTicketCount,
-      total: totalPrice,
-      currency: eventData.currency,
-    });
+    const token =
+      typeof window !== "undefined"
+        ? window.localStorage.getItem("token")
+        : null;
+    const headers = { "Content-Type": "application/json" };
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    try {
+      const response = await fetch(
+        `/api/event/${encodeURIComponent(eventData._id)}/book`,
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            ticketTypeName: selectedTier.name,
+            quantity: effectiveTicketCount,
+          }),
+        }
+      );
+
+      if (response.status === 401 || response.status === 403) {
+        const errBody = await response.json().catch(() => ({}));
+        setBookingError(
+          errBody.error || "Please log in as an attendee to complete your booking."
+        );
+        return;
+      }
+
+      if (response.ok) {
+        const data = await response.json();
+        setBookedDeltaByTier((prev) => ({
+          ...prev,
+          [selectedTier.id]: (prev[selectedTier.id] || 0) + effectiveTicketCount,
+        }));
+        setPurchaseModal({
+          status: "confirmed",
+          eventTitle: eventData.title,
+          ticketTypeName: selectedTier.name,
+          quantity: effectiveTicketCount,
+          total: data.booking?.totalPrice ?? totalPrice,
+          currency: eventData.currency,
+          ticketCode: data.booking?.ticketCode || "",
+        });
+        return;
+      }
+
+      // Bad request / conflict / server error — show API error when backend responds
+      if (response.status >= 400 && response.status < 500) {
+        const errBody = await response.json().catch(() => ({}));
+        if (errBody.error) {
+          setBookingError(errBody.error);
+          return;
+        }
+      }
+
+      // Otherwise fall back to optimistic local confirmation for offline preview
+      setBookedDeltaByTier((prev) => ({
+        ...prev,
+        [selectedTier.id]: (prev[selectedTier.id] || 0) + effectiveTicketCount,
+      }));
+      setPurchaseModal({
+        status: "confirmed",
+        eventTitle: eventData.title,
+        ticketTypeName: selectedTier.name,
+        quantity: effectiveTicketCount,
+        total: totalPrice,
+        currency: eventData.currency,
+        ticketCode: "",
+      });
+    } catch {
+      // Backend offline — preserve optimistic local preview confirmation
+      setBookedDeltaByTier((prev) => ({
+        ...prev,
+        [selectedTier.id]: (prev[selectedTier.id] || 0) + effectiveTicketCount,
+      }));
+      setPurchaseModal({
+        status: "confirmed",
+        eventTitle: eventData.title,
+        ticketTypeName: selectedTier.name,
+        quantity: effectiveTicketCount,
+        total: totalPrice,
+        currency: eventData.currency,
+        ticketCode: "",
+      });
+    } finally {
+      setIsBooking(false);
+    }
   }
 
   const buyButtonLabel = !eventData.isBookable
@@ -640,7 +721,8 @@ export default function EventDetails({ event: eventProp }) {
             type="button"
             className="ed-buy-btn"
             disabled={!eventData.isBookable || !selectedTier || effectiveTicketCount <= 0}
-            onClick={() =>
+            onClick={() => {
+              setBookingError("");
               setPurchaseModal({
                 status: "preview",
                 eventTitle: eventData.title,
@@ -648,8 +730,8 @@ export default function EventDetails({ event: eventProp }) {
                 quantity: effectiveTicketCount,
                 total: totalPrice,
                 currency: eventData.currency,
-              })
-            }
+              });
+            }}
           >
             {buyButtonLabel}
           </button>
@@ -769,10 +851,20 @@ export default function EventDetails({ event: eventProp }) {
               <p>
                 <strong>Tickets:</strong> {purchaseModal.quantity}
               </p>
+              {purchaseModal.ticketCode && (
+                <p>
+                  <strong>Ticket Code:</strong> {purchaseModal.ticketCode}
+                </p>
+              )}
               <p className="ed-modal-total">
                 <strong>Total:</strong> {purchaseModal.total}{" "}
                 {purchaseModal.currency}
               </p>
+              {bookingError && (
+                <p role="alert" style={{ color: "#b3261e", marginTop: "8px" }}>
+                  {bookingError}
+                </p>
+              )}
             </div>
             <div className="ed-modal-actions">
               {purchaseModal.status === "preview" ? (
@@ -780,16 +872,21 @@ export default function EventDetails({ event: eventProp }) {
                   <button
                     type="button"
                     className="ed-modal-secondary"
-                    onClick={() => setPurchaseModal(null)}
+                    disabled={isBooking}
+                    onClick={() => {
+                      setBookingError("");
+                      setPurchaseModal(null);
+                    }}
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
                     className="ed-modal-primary"
+                    disabled={isBooking}
                     onClick={handleConfirmBuy}
                   >
-                    Confirm &amp; Pay
+                    {isBooking ? "Booking..." : "Confirm & Pay"}
                   </button>
                 </>
               ) : (

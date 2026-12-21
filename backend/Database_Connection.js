@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 
-//uri to database
-const URI = "<Database uri>" //replace with your database uri here
+//uri to database (loaded from .env - Philo)
+const URI = process.env.MONGO_URI || process.env.DATABASE_URI || "<Database uri>";
 
 export async function Database_Connect() {
     try {
@@ -89,7 +89,14 @@ const BookingsSchema = new mongoose.Schema({
             }
         ],
     Rating: { type: Number, default: null },
-    Comment: { type: String, default: "" }
+    Comment: { type: String, default: "" },
+    //check-in fields for OrganizerAnalytics (Philo)
+    checkInStatus: {
+        type: String,
+        enum: ["Checked In", "Not Checked In", "No-Show"],
+        default: "Not Checked In"
+    },
+    checkInTime: { type: String, default: "" }
 })
 
 export const Events = mongoose.model("Events", EventsSchema);
