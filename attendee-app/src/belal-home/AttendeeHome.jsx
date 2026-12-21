@@ -218,12 +218,12 @@ export default function AttendeeHome() {
     all: "All",
   };
 
-  function handleOpenEvents(category = "all") {
-    const mapped = CATEGORY_QUERY_MAP[category] || "All";
-    const query =
-      mapped === "All" ? "" : `?category=${encodeURIComponent(mapped)}`;
-    navigate(`/all-events${query}`);
-  }
+  // function handleOpenEvents(category = "all") {
+  //   const mapped = CATEGORY_QUERY_MAP[category] || "All";
+  //   const query =
+  //     mapped === "All" ? "" : `?category=${encodeURIComponent(mapped)}`;
+  //   navigate(`/all-events${query}`);
+  // }
 
   function handleOpenEventDetails(event) {
   if (!event?.id) return;
