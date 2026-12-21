@@ -22,11 +22,10 @@ function Upcoming_Event_card_details({ upcoming_event, onReportOrganizer }) {
         const updateTime = () => {
             let event_date = new Date(upcoming_event.date);
 
-            let hour_time = upcoming_event.start_time.slice(0, 2);
-            let minute_time = upcoming_event.start_time.slice(3, 5);
-            let second_time = upcoming_event.start_time.slice(6, 8);
+            const rawTime = String(upcoming_event.start_time || upcoming_event.time || "00:00");
+            const [h = "0", m = "0", s = "0"] = rawTime.split(":");
 
-            event_date.setHours(hour_time, minute_time, second_time);
+            event_date.setHours(Number(h) || 0, Number(m) || 0, Number(s) || 0);
 
             settime(event_date.getTime() - Date.now());
             if (event_date.getTime() - Date.now() < 0) {
@@ -37,7 +36,7 @@ function Upcoming_Event_card_details({ upcoming_event, onReportOrganizer }) {
         updateTime();
         const interval = setInterval(updateTime, 60000);
         return () => clearInterval(interval);
-    }, [upcoming_event.date, upcoming_event.start_time]);
+    }, [upcoming_event.date, upcoming_event.start_time, upcoming_event.time]);
     const days = Math.floor(time / 86400000);
     const hours = Math.floor((time / 3600000) % 24);
     const minutes = Math.floor((time / 60000) % 60);
@@ -103,11 +102,10 @@ function Upcoming_event_card({ upcoming_event, onReportOrganizer }) {
         const updateTime = () => {
             let event_date = new Date(upcoming_event.date);
 
-            let hour_time = upcoming_event.start_time.slice(0, 2);
-            let minute_time = upcoming_event.start_time.slice(3, 5);
-            let second_time = upcoming_event.start_time.slice(6, 8);
+            const rawTime = String(upcoming_event.start_time || upcoming_event.time || "00:00");
+            const [h = "0", m = "0", s = "0"] = rawTime.split(":");
 
-            event_date.setHours(hour_time, minute_time, second_time);
+            event_date.setHours(Number(h) || 0, Number(m) || 0, Number(s) || 0);
 
             settime(event_date.getTime() - Date.now());
             if (event_date.getTime() - Date.now() < 0) {
@@ -118,7 +116,7 @@ function Upcoming_event_card({ upcoming_event, onReportOrganizer }) {
         updateTime();
         const interval = setInterval(updateTime, 60000);
         return () => clearInterval(interval);
-    }, [upcoming_event.date, upcoming_event.start_time]);
+    }, [upcoming_event.date, upcoming_event.start_time, upcoming_event.time]);
 
     const days = Math.floor(time / 86400000);
     const hours = Math.floor((time / 3600000) % 24);
