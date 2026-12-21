@@ -23,9 +23,9 @@ app.use(express.json());
 app.use(cors());
 app.use('/UserTicket',UserTicket_Router); //router for UserTickets
 app.use('/auth',AuthRouter);
-app.use('/event',EventRouter);
 app.use('/event', organizerAnalyticsEventRouter); //router for OrganizerAnalytics (Philo)
 app.use('/event', EventDetailsRouter); //router for EventDetails (Philo)
+app.use('/event',EventRouter);
 app.use('/bookings', organizerAnalyticsBookingRouter); //router for booking check-in (Philo)
 app.use('/attendee-homepage', AttendeeHome_Router)
 
