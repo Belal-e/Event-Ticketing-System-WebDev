@@ -3,7 +3,7 @@ import { authenticateToken } from './auth.js'
 const router = express.Router();
 router.use(express.json());
 
-import { Users, Events, Bookings } from './Database_Connection.js';
+import { Users, Events, Bookings, Reports } from './Database_Connection.js'; //Reports added (Philo)
 
 //========================================================Api Calls for User_Tickets======================================================================
 
@@ -106,6 +106,58 @@ router.put("/:event_title/rate", authenticateToken, async (req, res) => {
         res.send("Failed to update rating");
     }
 })
+
+//Report organizer (Philo)
+// POST /UserTicket/report-organizer
+router.post("/report-organizer", authenticateToken, async (req, res) => {
+    if (!req.user?.role || req.user.role !== "Attendee") {
+        return res.status(403).json({ error: "Only attendees can report an organizer." });
+    }
+
+    try {
+        const eventId = typeof req.body?.eventId === "string" ? req.body.eventId.trim() : "";
+        const reason = typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
+        const details = typeof req.body?.details === "string" ? req.body.details.trim() : "";
+
+        if (!eventId) {
+            return res.status(400).json({ error: "Event ID is required." });
+        }
+        if (!reason) {
+            return res.status(400).json({ error: "Please select or enter a reason for reporting." });
+        }
+
+        const event = await Events.findById(eventId).lean();
+        if (!event) {
+            return res.status(404).json({ error: "Event not found." });
+        }
+
+        const booking = await Bookings.findOne({ _userid: req.user.sub, _eventid: event._id }).lean();
+        if (!booking) {
+            return res.status(403).json({ error: "You can only report organizers of events you booked." });
+        }
+
+        const report = new Reports({
+            reporterId: req.user.sub,
+            reporterRole: "Attendee",
+            reportedUserId: event.organizerId || undefined,
+            reportedRole: "Organizer",
+            eventId: event._id,
+            bookingId: booking._id,
+            reason,
+            details,
+            status: "Open"
+        });
+        await report.save();
+
+        return res.status(201).json({
+            report,
+            message: "Organizer reported successfully."
+        });
+    } catch (exception) {
+        console.log("Error reporting organizer:", exception);
+        return res.status(500).json({ error: "Failed to report organizer." });
+    }
+});
 
 //post comment to an event
 router.post("/:event_title", authenticateToken, async (req, res) => {

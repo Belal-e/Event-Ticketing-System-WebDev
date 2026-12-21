@@ -166,6 +166,8 @@ export function normalizeAttendee(booking) {
     price,
     status,
     checkInTime,
+    flaggedByOrganizer: Boolean(booking.flaggedByOrganizer),
+    flagReason: String(booking.flagReason || ""),
   };
 }
 
@@ -295,6 +297,34 @@ export async function updateAttendeeStatus(
     return {
       ok: false,
       synced: false,
+      error: "Could not connect to the backend server.",
+    };
+  }
+}
+
+export async function reportAttendee(eventId, bookingId, reason, details = "") {
+  try {
+    const response = await fetch(
+      `/api/bookings/${encodeURIComponent(bookingId)}/report-attendee`,
+      {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ eventId, reason, details }),
+      }
+    );
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      return {
+        ok: false,
+        error: data?.error || `Report failed (HTTP ${response.status}).`,
+      };
+    }
+
+    return { ok: true, report: data.report, booking: data.booking, error: "" };
+  } catch {
+    return {
+      ok: false,
       error: "Could not connect to the backend server.",
     };
   }

@@ -247,3 +247,119 @@ Star style
 .rating_star:hover {
     transform: translateY(-10px);
 }
+
+/* Report Organizer button & modal (Philo) */
+.report-org-btn {
+    margin-top: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid #f5b9b4;
+    background: #fde8e8;
+    color: #b42318;
+    font-family: "Google Sans Flex", sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    width: fit-content;
+}
+
+.report-org-btn:hover {
+    background: #b42318;
+    color: #ffffff;
+}
+
+.report-org-success {
+    background: #e1f6e8;
+    color: #1d7a42;
+    border: 1px solid #b4e4c4;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-weight: 600;
+    width: fit-content;
+}
+
+.report-org-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 10, 30, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 100;
+}
+
+.report-org-modal {
+    width: 100%;
+    max-width: 420px;
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 22px 24px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.report-org-modal h2 {
+    margin: 0;
+}
+
+.report-org-sub {
+    margin: 0;
+    color: #55555a;
+}
+
+.report-org-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-weight: 600;
+    font-size: 0.88rem;
+}
+
+.report-org-field select,
+.report-org-field textarea {
+    font-family: "Google Sans Flex", sans-serif;
+    font-size: 0.88rem;
+    padding: 9px 12px;
+    border-radius: 12px;
+    border: 1px solid #d2ccd4;
+    background: #f8f7fa;
+    resize: vertical;
+}
+
+.report-org-error {
+    margin: 0;
+    color: #b42318;
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.report-org-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+.report-org-cancel,
+.report-org-submit {
+    flex: 1;
+    height: 40px;
+    border-radius: 999px;
+    font-family: "Google Sans Flex", sans-serif;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.report-org-cancel {
+    background: #ede9ee;
+    border: 1px solid #d2ccd4;
+    color: #111111;
+}
+
+.report-org-submit {
+    background: #b42318;
+    border: none;
+    color: #ffffff;
+}

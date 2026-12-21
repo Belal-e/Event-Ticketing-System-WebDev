@@ -217,6 +217,12 @@ export default function EventDetails({ event: eventProp }) {
   const [purchaseModal, setPurchaseModal] = useState(null);
   const [isBooking, setIsBooking] = useState(false);
   const [bookingError, setBookingError] = useState("");
+  const [summaryState, setSummaryState] = useState({
+    key: "",
+    status: "idle",
+    data: null,
+    error: "",
+  });
 
   useEffect(() => {
     if (initialPassedEvent || !resolvedEventId) {
@@ -309,6 +315,64 @@ export default function EventDetails({ event: eventProp }) {
       }),
     };
   }, [rawEvent, bookedDeltaByTier]);
+
+  const summaryTargetId = eventData?._id || "";
+  const summaryCommentCount = eventData?.comments?.length || 0;
+  const summaryKey =
+    summaryTargetId && summaryCommentCount > 0
+      ? `${summaryTargetId}:${summaryCommentCount}`
+      : "";
+
+  useEffect(() => {
+    if (!summaryKey || !summaryTargetId) {
+      return undefined;
+    }
+
+    const controller = new AbortController();
+
+    async function loadCommentSummary() {
+      try {
+        const res = await fetch(
+          `/api/event/${encodeURIComponent(summaryTargetId)}/summary`,
+          { signal: controller.signal }
+        );
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data?.error || "Could not load summary.");
+        }
+        if (!controller.signal.aborted) {
+          setSummaryState({
+            key: summaryKey,
+            status: "ready",
+            data,
+            error: "",
+          });
+        }
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setSummaryState({
+            key: summaryKey,
+            status: "error",
+            data: null,
+            error: err?.message || "Could not generate comment summary.",
+          });
+        }
+      }
+    }
+
+    loadCommentSummary();
+    return () => controller.abort();
+  }, [summaryKey, summaryTargetId]);
+
+  const commentSummaryStatus = !summaryKey
+    ? "idle"
+    : summaryState.key === summaryKey
+    ? summaryState.status
+    : "loading";
+  const commentSummary =
+    summaryKey && summaryState.key === summaryKey ? summaryState.data : null;
+  const commentSummaryError =
+    summaryKey && summaryState.key === summaryKey ? summaryState.error : "";
 
   const firstAvailableTier = useMemo(() => {
     if (!eventData) return null;
@@ -730,6 +794,51 @@ export default function EventDetails({ event: eventProp }) {
               </span>
             )}
           </div>
+
+          {eventData.comments.length > 0 && (
+            <div className="ed-ai-summary">
+              <div className="ed-ai-summary-head">
+                <span className="ed-ai-pill">
+                  {commentSummary?.source === "ai"
+                    ? "AI Summary"
+                    : "Comment Summary"}
+                </span>
+                {commentSummary?.sentiment && (
+                  <span
+                    className={`ed-sentiment-pill ${commentSummary.sentiment}`}
+                  >
+                    {commentSummary.sentiment}
+                  </span>
+                )}
+              </div>
+
+              {commentSummaryStatus === "loading" && (
+                <p className="ed-ai-summary-text">Summarizing attendee comments...</p>
+              )}
+
+              {commentSummaryStatus === "error" && (
+                <p className="ed-ai-summary-text ed-ai-error">
+                  {commentSummaryError || "Summary unavailable right now."}
+                </p>
+              )}
+
+              {commentSummaryStatus === "ready" && commentSummary && (
+                <>
+                  <p className="ed-ai-summary-text">{commentSummary.summary}</p>
+                  {Array.isArray(commentSummary.highlights) &&
+                    commentSummary.highlights.length > 0 && (
+                      <div className="ed-ai-highlights">
+                        {commentSummary.highlights.map((item, idx) => (
+                          <span className="ed-ai-chip" key={idx}>
+                            {item}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                </>
+              )}
+            </div>
+          )}
 
           {eventData.comments.length > 0 ? (
             <div className="ed-comments-list">

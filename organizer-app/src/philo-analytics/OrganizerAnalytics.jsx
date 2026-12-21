@@ -10,8 +10,18 @@ import {
   formatCheckInTimestamp,
   normalizeAttendee,
   normalizeEvent,
+  reportAttendee,
   updateAttendeeStatus,
 } from "./analyticsApi";
+
+const REPORT_REASONS = [
+  "Disruptive Behavior",
+  "Fraudulent / Duplicate Ticket",
+  "Policy Violation",
+  "Harassment / Abuse",
+  "Suspicious Activity",
+  "Other",
+];
 
 const PAGE_SIZE = 7;
 const NAV_TABS = ["Events", "Attendees", "Sales & Revenue", "Check-in", "Settings"];
@@ -130,6 +140,11 @@ export default function OrganizerAnalytics({
   const [selectedStatus, setSelectedStatus] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
   const [openMenuId, setOpenMenuId] = useState(null);
+  const [reportTarget, setReportTarget] = useState(null);
+  const [reportReason, setReportReason] = useState(REPORT_REASONS[0]);
+  const [reportDetails, setReportDetails] = useState("");
+  const [reportError, setReportError] = useState("");
+  const [isReporting, setIsReporting] = useState(false);
   const [failedBannerSrc, setFailedBannerSrc] = useState(null);
   const [statusNotice, setStatusNotice] = useState("");
   const [fetchKey, setFetchKey] = useState("");
@@ -297,6 +312,56 @@ export default function OrganizerAnalytics({
       setStatusNotice(`${attendee.name} marked as ${nextStatus}.`);
     }
 
+    window.setTimeout(() => {
+      setStatusNotice("");
+    }, 3000);
+  }
+
+  function openReportModal(attendee) {
+    setOpenMenuId(null);
+    setReportTarget(attendee);
+    setReportReason(attendee.flagReason || REPORT_REASONS[0]);
+    setReportDetails("");
+    setReportError("");
+  }
+
+  async function handleSubmitReport(e) {
+    e.preventDefault();
+    if (!eventData || !reportTarget) return;
+    if (!reportReason.trim()) {
+      setReportError("Please select a reason.");
+      return;
+    }
+
+    setIsReporting(true);
+    setReportError("");
+
+    const result = await reportAttendee(
+      eventData._id,
+      reportTarget.id,
+      reportReason.trim(),
+      reportDetails.trim()
+    );
+
+    setIsReporting(false);
+
+    if (!result.ok) {
+      setReportError(result.error || "Failed to report attendee.");
+      return;
+    }
+
+    setLoadedData((prev) => ({
+      ...prev,
+      attendees: prev.attendees.map((row) =>
+        row.id === reportTarget.id
+          ? { ...row, flaggedByOrganizer: true, flagReason: reportReason.trim() }
+          : row
+      ),
+    }));
+
+    const reportedName = reportTarget.name;
+    setReportTarget(null);
+    setStatusNotice(`${reportedName} has been flagged and reported.`);
     window.setTimeout(() => {
       setStatusNotice("");
     }, 3000);
@@ -624,7 +689,17 @@ export default function OrganizerAnalytics({
                   ) : (
                     pageRows.map((row) => (
                       <tr key={row.id}>
-                        <td className="oa-cell-name">{row.name}</td>
+                        <td className="oa-cell-name">
+                          <span>{row.name}</span>
+                          {row.flaggedByOrganizer && (
+                            <span
+                              className="oa-flag-badge"
+                              title={row.flagReason ? `Flagged: ${row.flagReason}` : "Flagged by organizer"}
+                            >
+                              Flagged
+                            </span>
+                          )}
+                        </td>
                         <td className="oa-cell-muted">{row.email}</td>
                         <td className="oa-cell-ticket">{row.ticketId}</td>
                         <td>
@@ -701,6 +776,14 @@ export default function OrganizerAnalytics({
                                 >
                                   Flag No-Show
                                 </button>
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="danger"
+                                  onClick={() => openReportModal(row)}
+                                >
+                                  Report Attendee
+                                </button>
                               </div>
                             )}
                           </div>
@@ -767,6 +850,76 @@ export default function OrganizerAnalytics({
           </div>
         </section>
       </main>
+
+      {reportTarget && (
+        <div
+          className="oa-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="oa-report-title"
+          onClick={() => !isReporting && setReportTarget(null)}
+        >
+          <form
+            className="oa-modal-card"
+            onSubmit={handleSubmitReport}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id="oa-report-title">Report Attendee</h3>
+            <p className="oa-modal-sub">
+              Flagging <strong>{reportTarget.name}</strong> ({reportTarget.ticketId})
+            </p>
+
+            <label className="oa-modal-field">
+              <span>Reason</span>
+              <select
+                value={reportReason}
+                onChange={(e) => setReportReason(e.target.value)}
+                required
+              >
+                {REPORT_REASONS.map((reason) => (
+                  <option key={reason} value={reason}>
+                    {reason}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="oa-modal-field">
+              <span>Additional Details (optional)</span>
+              <textarea
+                rows={3}
+                placeholder="Describe what happened..."
+                value={reportDetails}
+                onChange={(e) => setReportDetails(e.target.value)}
+              />
+            </label>
+
+            {reportError && (
+              <p className="oa-modal-error" role="alert">
+                {reportError}
+              </p>
+            )}
+
+            <div className="oa-modal-actions">
+              <button
+                type="button"
+                className="oa-modal-secondary"
+                disabled={isReporting}
+                onClick={() => setReportTarget(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="oa-modal-danger"
+                disabled={isReporting}
+              >
+                {isReporting ? "Submitting..." : "Submit Report"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

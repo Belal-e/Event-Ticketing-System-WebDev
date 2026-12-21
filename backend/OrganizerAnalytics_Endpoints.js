@@ -1,6 +1,6 @@
 import express from 'express';
 import mongoose from 'mongoose';
-import { Events, Bookings, Users } from './Database_Connection.js';
+import { Events, Bookings, Users, Reports } from './Database_Connection.js';
 import { authenticateToken } from './auth.js';
 
 export const organizerAnalyticsEventRouter = express.Router();
@@ -166,5 +166,63 @@ organizerAnalyticsBookingRouter.patch('/:bookingId/checkin', authenticateToken, 
     } catch (error) {
         console.error("Error updating check-in status:", error);
         return res.status(500).json({ error: "Failed to update check-in status." });
+    }
+});
+
+//Flag / report an attendee
+// /bookings/:bookingId/report-attendee
+organizerAnalyticsBookingRouter.post('/:bookingId/report-attendee', authenticateToken, async (req, res) => {
+    if (!req.user?.role || req.user.role !== "Organizer") {
+        return res.status(403).json({ error: "Organizer access required." });
+    }
+
+    try {
+        const { bookingId } = req.params;
+        if (!isValidObjectId(bookingId)) {
+            return res.status(400).json({ error: "Invalid booking ID." });
+        }
+
+        const reason = typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
+        const details = typeof req.body?.details === "string" ? req.body.details.trim() : "";
+
+        if (!reason) {
+            return res.status(400).json({ error: "Please select or enter a reason for reporting." });
+        }
+
+        const booking = await Bookings.findById(bookingId);
+        if (!booking) {
+            return res.status(404).json({ error: "Booking not found." });
+        }
+
+        const event = await Events.findById(booking._eventid).lean();
+        if (!event) {
+            return res.status(404).json({ error: "Associated event not found." });
+        }
+
+        if (event.organizerId && String(event.organizerId) !== String(req.user.sub)) {
+            return res.status(403).json({ error: "You do not have permission to report attendees for this event." });
+        }
+
+        const report = new Reports({
+            reporterId: req.user.sub,
+            reporterRole: "Organizer",
+            reportedUserId: booking._userid,
+            reportedRole: "Attendee",
+            eventId: event._id,
+            bookingId: booking._id,
+            reason,
+            details,
+            status: "Open"
+        });
+        await report.save();
+
+        booking.flaggedByOrganizer = true;
+        booking.flagReason = reason;
+        await booking.save();
+
+        return res.status(201).json({ report, booking });
+    } catch (error) {
+        console.error("Error reporting attendee:", error);
+        return res.status(500).json({ error: "Failed to report attendee." });
     }
 });
