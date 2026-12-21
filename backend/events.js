@@ -34,8 +34,7 @@ router.post('/', authenticateToken, async (req, res) => {
                 !Object.hasOwn(req.body, "date") ||
                 !Object.hasOwn(req.body, "time") ||
                 !Object.hasOwn(req.body, "location") ||
-                !Object.hasOwn(req.body, "price") ||
-                !Object.hasOwn(req.body, "totalTickets") ||
+                !Object.hasOwn(req.body, "tickets") ||
                 !Object.hasOwn(req.body, "image")
             ) {
                 return res.status(400).json("Request body missing data.");
@@ -71,15 +70,32 @@ router.post('/', authenticateToken, async (req, res) => {
                 return res.status(400).json({ error: "Event date and time cannot be in the past." });
             }
 
-            const price = Number(req.body.price);
-            const totalTickets = Number(req.body.totalTickets);
-    
-            if (!Number.isFinite(price) || price < 0) {
-                return res.status(400).json({ error: "Ticket price must be zero or greater." });
+            if (!Array.isArray(req.body.tickets)) {
+                return res.status(400).json({ error: "Tickets must be provided as a list." });
             }
 
-            if (!Number.isInteger(totalTickets) || totalTickets < 1) {
-                return res.status(400).json({ error: "Available tickets must be a positive whole number." });
+            const tickets = req.body.tickets.map((ticket) => ({
+                name: typeof ticket.name === "string" ? ticket.name.trim() : "",
+                price: Number(ticket.price),
+                totalSeats: Number(ticket.totalSeats),
+                availableSeats: Number(ticket.totalSeats),
+                bookedSeats: 0,
+            }));
+
+            if (!tickets.length) {
+                return res.status(400).json({ error: "Add at least one ticket type." });
+            }
+
+            if (tickets.some(ticket => !ticket.name)) {
+                return res.status(400).json({ error: "Every ticket type needs a name." });
+            }
+
+            if (tickets.some(ticket => !Number.isFinite(ticket.price) || ticket.price < 0)) {
+                return res.status(400).json({ error: "Ticket prices must be zero or greater." });
+            }
+
+            if (tickets.some(ticket => !Number.isInteger(ticket.totalSeats) || ticket.totalSeats < 1)) {
+                return res.status(400).json({ error: "Ticket quantities must be positive whole numbers." });
             }
 
             const today = new Date();
@@ -92,9 +108,7 @@ router.post('/', authenticateToken, async (req, res) => {
                 "time": req.body['time'],
                 "location": req.body['location'],
                 "image": req.body['image'] ?? "",
-                "price": price,
-                "totalTickets": totalTickets,
-                "availableTickets": totalTickets,
+                "tickets": tickets,
                 "organizerId": req.user.sub,
                 "status": "Upcoming",
             })

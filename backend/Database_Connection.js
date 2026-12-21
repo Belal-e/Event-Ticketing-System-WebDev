@@ -1,6 +1,5 @@
 import mongoose from "mongoose";
 
-
 //uri to database
 const URI = "<Database uri>" //replace with your database uri here
 
@@ -19,16 +18,22 @@ const EventsSchema = new mongoose.Schema(
         title: String,
         description: String,
         category: String,
-        date: String, //Make it date later if needed
-        time: String, //Make it date later if needed
+        date: String,
+        time: String,
         location: {
             venue: String,
             address: String,
             city: String
         },
-        price: Number,
-        totalTickets: Number,
-        availableTickets: Number,
+        tickets: [
+            {
+                name: String,
+                price: Number,
+                totalSeats: Number,
+                availableSeats: Number,
+                bookedSeats: { type: Number, default: 0 },
+            }
+        ],
         image: String,
         organizerId: {type: mongoose.Schema.Types.ObjectId, ref: 'Users'},
         status: {
@@ -39,7 +44,7 @@ const EventsSchema = new mongoose.Schema(
         Rating: { type: Number, default: null }, //Avg Rating from users
         Comments: [
             {
-                Userid: String,
+                _userid: { type: mongoose.Schema.Types.ObjectId, ref: 'Users' },
                 Comment: String
             }
         ]
@@ -76,7 +81,7 @@ const BookingsSchema = new mongoose.Schema({
         enum: ["Paid", "Unpaid"]
     },
     ticketCode: String,
-    SeatCategory: String,
+    ticketType: String,
     Rating: { type: Number, default: null },
     Comment: { type: String, default: "" }
 })

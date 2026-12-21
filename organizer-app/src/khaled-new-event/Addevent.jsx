@@ -10,7 +10,7 @@ import { Navbar } from '../fares-org-home/OrganizerHome.jsx';
 
 const categories = ['Concert', 'Conference', 'Sports', 'Theater', 'Exhibition', 'Festival'];
 
-async function handle_submission(e, navigate, setError, setIsSaving){
+async function handle_submission(e, navigate, setError, setIsSaving, ticketTypes){
     e.preventDefault();
     setError("");
     setIsSaving(true);
@@ -57,16 +57,31 @@ async function handle_submission(e, navigate, setError, setIsSaving){
             data.image = "";
         }
 
-        data.price = Number(data.price);
-        data.totalTickets = Number(data.totalTickets);
-
-        if (!Number.isFinite(data.price) || data.price < 0) {
-            throw new Error("Ticket price must be zero or greater.");
+        if (!ticketTypes.length) {
+            throw new Error("Add at least one ticket type.");
         }
 
-        if (!Number.isInteger(data.totalTickets) || data.totalTickets < 1) {
-            throw new Error("Available tickets must be a positive whole number.");
+        const tickets = ticketTypes.map((ticket) => ({
+            name: String(ticket.name).trim(),
+            price: Number(ticket.price),
+            totalSeats: Number(ticket.quantity),
+            availableSeats: Number(ticket.quantity),
+            bookedSeats: 0,
+        }));
+
+        if (tickets.some(ticket => !ticket.name)) {
+            throw new Error("Every ticket type needs a name.");
         }
+
+        if (tickets.some(ticket => !Number.isFinite(ticket.price) || ticket.price < 0)) {
+            throw new Error("Ticket prices must be zero or greater.");
+        }
+
+        if (tickets.some(ticket => !Number.isInteger(ticket.totalSeats) || ticket.totalSeats < 1)) {
+            throw new Error("Ticket quantities must be positive whole numbers.");
+        }
+
+        data.tickets = tickets;
 
         const response = await createNewEvent(data);
 
@@ -115,6 +130,29 @@ function Form_structure({ navigate, setIsSaving }) {
         address: '',
         city: '',
     });
+    const [ticketTypes, setTicketTypes] = useState([
+        { id: 1, name: 'General Admission', price: '', quantity: 1 }
+    ]);
+
+    function updateTicketType(id, field, value) {
+        setTicketTypes(current => current.map(ticket =>
+            ticket.id === id ? { ...ticket, [field]: value } : ticket
+        ));
+    }
+
+    function addTicketType() {
+        setTicketTypes(current => [
+            ...current,
+            { id: Date.now(), name: '', price: '', quantity: '' }
+        ]);
+    }
+
+    function removeTicketType(id) {
+        setTicketTypes(current => current.length === 1
+            ? current
+            : current.filter(ticket => ticket.id !== id)
+        );
+    }
 
     const mapAddress = [location.venue, location.address, location.city]
         .filter(Boolean)
@@ -129,7 +167,7 @@ function Form_structure({ navigate, setIsSaving }) {
     return(
         <>
         {error && <p className="form-error" role="alert">{error}</p>}
-        <form className="add-event-form" id = "addeventform" onSubmit={(e) => handle_submission(e, navigate, setError, setIsSaving)}>
+        <form className="add-event-form" id = "addeventform" onSubmit={(e) => handle_submission(e, navigate, setError, setIsSaving, ticketTypes)}>
             <div className = "img-input-area">
                 <label id='imagelabel' htmlFor=''>
                     <h3>Image</h3>
@@ -204,17 +242,65 @@ function Form_structure({ navigate, setIsSaving }) {
                             </select>
                         </div>
                     </label>
-                    <label>
-                        <h3>Ticket price</h3>
-                        <input type="number" inputMode="numeric" pattern="[0-9]*" name = 'price' placeholder='Price / Ticket' required min="0" step="0.01"/>
-                    </label>
-                    <label>
-                        <h3>Available Tickets</h3>
-                        <input type="number" inputMode="numeric" pattern="[0-9]*" name = 'totalTickets' placeholder='Number of Available Tickets' min="1" step="1" required/>
-                    </label>
                 </div>
             </div>
+            <section className="ticket-types-section" aria-labelledby="ticket-types-heading">
+                <div className="ticket-types-header">
+                    <h3 id="ticket-types-heading">Ticket Types</h3>
+                    <button type="button" className="add-ticket-btn" onClick={addTicketType}>
+                        + Add Ticket Type
+                    </button>
+                </div>
+                {ticketTypes.map((ticket, index) => (
+                    <div className="ticket-type-row" key={ticket.id}>
+                        <label>
+                            <h3>Type {index + 1}</h3>
+                            <input
+                                type="text"
+                                value={ticket.name}
+                                onChange={event => updateTicketType(ticket.id, 'name', event.target.value)}
+                                placeholder="e.g. VIP, Regular"
+                                required
+                            />
+                        </label>
+                        <label>
+                            <h3>Price</h3>
+                            <input
+                                type="number"
+                                value={ticket.price}
+                                onChange={event => updateTicketType(ticket.id, 'price', event.target.value)}
+                                placeholder="Price"
+                                min="0"
+                                step="0.01"
+                                required
+                            />
+                        </label>
+                        <label>
+                            <h3>Quantity</h3>
+                            <input
+                                type="number"
+                                value={ticket.quantity}
+                                onChange={event => updateTicketType(ticket.id, 'quantity', event.target.value)}
+                                placeholder="Available tickets"
+                                min="1"
+                                step="1"
+                                required
+                            />
+                        </label>
+                        <button
+                            type="button"
+                            className="remove-ticket-btn"
+                            onClick={() => removeTicketType(ticket.id)}
+                            disabled={ticketTypes.length === 1}
+                            aria-label={`Remove ${ticket.name || `ticket type ${index + 1}`}`}
+                        >
+                            Remove
+                        </button>
+                    </div>
+                ))}
+            </section>
             <div className="location-section">
+                <h3 style={{marginTop: '20px', fontSize: '1.4rem'}}>Location</h3>
                 <div className="location-fields">
                     <label>
                         <h3>Venue</h3>
