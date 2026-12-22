@@ -68,6 +68,9 @@ export default function AllEventsOrg() {
     const handleEdit = (event) => {
         navigate(`/events/${event._id}/edit`);
     };
+    const handleAnalytics = (event) => {
+        navigate(`/events/${event._id}/analytics`);
+    };
 
     return (
         <>
@@ -120,6 +123,7 @@ export default function AllEventsOrg() {
                                         key={event._id}
                                         event={event}
                                         onEdit={handleEdit}
+                                        onAnalytics={handleAnalytics}
                                     />
                                 ))}
                             </div>

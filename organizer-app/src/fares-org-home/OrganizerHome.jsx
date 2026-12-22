@@ -76,6 +76,7 @@ function CategorySection({ section, onViewAll, onAdd, visibleAdd , onEdit, onDel
 export default function OrganizerHome() {
   const navigate = useNavigate();
   const [data, setData] = useState({ sections: [], numEvents: 0, ticketsBooked: 0 });
+  const [events, setEvents] = useState([]);
 
   useEffect(() => {
     fetch("http://localhost:3000/organizer-homepage", {
@@ -102,6 +103,36 @@ export default function OrganizerHome() {
       .then(setUser)
       .catch((err) => console.error("Failed to fetch user:", err));
   }, []);
+
+  // useEffect(() => {
+  //           const fetchEvents = async () => {
+  //           try {
+  //               setLoading(true);
+  //               setError("");
+
+  //               const response = await fetch(API_URL);
+
+  //               if (!response.ok) {
+  //                   throw new Error("Failed to fetch events.");
+  //               }
+
+  //               const data = await response.json();
+
+  //               if (!Array.isArray(data)) {
+  //                   throw new Error("Invalid events response.");
+  //               }
+
+  //               setEvents(data);
+  //           } catch (err) {
+  //               console.error("Error fetching events:", err);
+  //               setError("Unable to load events. Please try again.");
+  //           } finally {
+  //               setLoading(false);
+  //           }
+  //       };
+
+  //       fetchEvents();
+  // })
 
   function handlePastEvents(category) {
     navigate('/events/all?period=past')

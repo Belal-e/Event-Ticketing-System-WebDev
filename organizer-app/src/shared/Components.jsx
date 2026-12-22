@@ -9,7 +9,7 @@ export function Navbar({ userAvatar, onOpenEvents }) {
     if (typeof onOpenEvents === "function") {
       onOpenEvents("all");
     } else {
-      navigate("/all-events");
+      navigate("/events/all?period=future");
     }
   };
 

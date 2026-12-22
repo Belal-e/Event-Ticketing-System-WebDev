@@ -45,7 +45,7 @@ function getMinimumPrice(event) {
 }
 
 
-function EventCard({event, onEdit}){
+function EventCard({event, onEdit, onAnalytics}){
     // Get the cheapest ticket price to display on the card.
     const minimumPrice = getMinimumPrice(event);
 
@@ -118,13 +118,21 @@ function EventCard({event, onEdit}){
                         )}
                     </div>
 
+                    <div>
                     {/* Pass the selected event to the parent page for navigation. */}
                     <button
+                        className="event-card-details-button"
+                        onClick={() => onAnalytics(event)}
+                    >
+                        Analytics
+                    </button>
+                                        <button
                         className="event-card-details-button"
                         onClick={() => onEdit(event)}
                     >
                         Edit
                     </button>
+                    </div>
                 </div>
             </div>    
         </div>
