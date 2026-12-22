@@ -27,7 +27,7 @@ function HeroBanner({ companyName, companyLogo, onOpenCategory, numEvents, numAt
   );
 }
 
-function CategorySection({ section, onViewAll, onAdd, visibleAdd , onEdit, onDelete}) {
+function CategorySection({ section, onViewAll, onAdd, visibleAdd, onEdit, onDelete, onAnalytics }) {
   // TODO: Hide add button if visibleAdd is false
   return (
     <section className="category-section">
@@ -52,6 +52,7 @@ function CategorySection({ section, onViewAll, onAdd, visibleAdd , onEdit, onDel
             <p>{event.venue}</p>
           </div>
           <div className="featured-img">
+            <button className="view-all-btn" onClick={() => onAnalytics(event.id)}>Analytics</button>
             <button className="view-all-btn" onClick={() => onEdit(event.id)}>Edit</button>
             <button className="view-all-btn" onClick={() => onDelete(event.id)}>Delete</button>
           </div>
@@ -79,24 +80,32 @@ export default function OrganizerHome() {
   const [events, setEvents] = useState([]);
 
   useEffect(() => {
-    fetch("http://localhost:3000/organizer-homepage", {
-      headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
-    })
-      .then((res) => {
-        if (res.status === 401 || res.status === 403) {
-          navigate("/login");
-          return null;
-        }
-        if (!res.ok) throw new Error("Server error");
-        return res.json();
+    const loadDashboard = () => {
+      fetch("/api/organizer-homepage", {
+        cache: "no-store",
+        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
       })
-      .then((result) => { if (result) setData(result); })
-      .catch((err) => console.error("Failed to fetch organizer events:", err));
+        .then((res) => {
+          if (res.status === 401 || res.status === 403) {
+            navigate("/login");
+            return null;
+          }
+          if (!res.ok) throw new Error("Server error");
+          return res.json();
+        })
+        .then((result) => { if (result) setData(result); })
+        .catch((err) => console.error("Failed to fetch organizer events:", err));
+    };
+
+    loadDashboard();
+    window.addEventListener("focus", loadDashboard);
+    return () => window.removeEventListener("focus", loadDashboard);
   }, [navigate]);
   const [user, setUser] = useState(null);
 
   useEffect(() => {
-    fetch("http://localhost:3000/attendee-homepage/me", {
+    fetch("/api/attendee-homepage/me", {
+      cache: "no-store",
       headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
     })
       .then((res) => (res.ok ? res.json() : null))
@@ -203,6 +212,21 @@ export default function OrganizerHome() {
     `https://placehold.co/60x60/111111/FFFFFF?text=${initials}`;
 
 
+  const firstEventId =
+    data.sections?.find((s) => s.featured?.length > 0)?.featured?.[0]?.id ||
+    data.sections?.find((s) => s.subEvents?.length > 0)?.subEvents?.[0]?.id ||
+    null;
+
+  function handleOpenAnalytics(eventId) {
+    if (eventId) {
+      navigate(`/events/${eventId}/analytics`);
+    } else if (firstEventId) {
+      navigate(`/events/${firstEventId}/analytics`);
+    } else {
+      navigate("/analytics");
+    }
+  }
+
   return (
     <div className="page-wrapper">
       <Navbar
@@ -216,7 +240,7 @@ export default function OrganizerHome() {
           companyLogo={avatarUrl}
           numEvents={data.numEvents}
           numAttendees={data.ticketsBooked}
-          onOpenCategory={() => navigate("/analytics")}
+          onOpenCategory={() => handleOpenAnalytics()}
         />
 
        {/* {loading ? (
@@ -231,6 +255,7 @@ export default function OrganizerHome() {
               visibleAdd={section.id === 'activeev'}
               onEdit={handleEditEvent}
               onDelete={handleDeleteEvent}
+              onAnalytics={handleOpenAnalytics}
             />
           ))}
         {/*)}*/}

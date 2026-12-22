@@ -1,5 +1,5 @@
 import express from "express";
-import { Events } from "./Database_Connection.js";
+import { Events, Bookings } from "./Database_Connection.js";
 import { authenticateToken } from "./auth.js";
 
 const router = express.Router();
@@ -29,9 +29,32 @@ router.get("/", authenticateToken, async (req, res) => {
             image: e.image,
         });
 
-        const ticketsBooked = events
-            .flatMap((e) => e.tickets || [])
-            .reduce((sum, t) => sum + (t.bookedSeats || 0), 0);
+        // Count booked tickets from both Events.tickets[].bookedSeats and Bookings collection
+        const eventIds = events.map((e) => e._id);
+        const bookings = eventIds.length > 0
+            ? await Bookings.find({ _eventid: { $in: eventIds } })
+                .select("_eventid quantity tickets")
+                .lean()
+            : [];
+
+        const bookingCountByEvent = {};
+        for (const b of bookings) {
+            const key = String(b._eventid);
+            const qty =
+                Array.isArray(b.tickets) && b.tickets.length > 0
+                    ? b.tickets.reduce((s, t) => s + (Number(t.bookedSeats) || 0), 0)
+                    : Number(b.quantity) || 0;
+            bookingCountByEvent[key] = (bookingCountByEvent[key] || 0) + qty;
+        }
+
+        const ticketsBooked = events.reduce((sum, e) => {
+            const seatCount = (e.tickets || []).reduce(
+                (s, t) => s + (Number(t.bookedSeats) || 0),
+                0
+            );
+            const bookingCount = bookingCountByEvent[String(e._id)] || 0;
+            return sum + Math.max(seatCount, bookingCount);
+        }, 0);
 
         res.json({
             numEvents: events.length,
