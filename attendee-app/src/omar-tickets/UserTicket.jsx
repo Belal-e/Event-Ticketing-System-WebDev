@@ -2,7 +2,7 @@ import './UserTicket.css'
 import Navbar from '../shared/Components';
 import '../shared/global.css'
 import { useNavigate } from 'react-router';
-import { Load_Tickets, Rating, Generate_QR, Post_Comment, Report_Organizer } from './Api_Ticket_Call'; //Report_Organizer added (Philo)
+import { Load_Tickets, Rating, Generate_QR, Post_Comment, Report_Organizer, Scan_Ticket_QR } from './Api_Ticket_Call'; //Report_Organizer & Scan_Ticket_QR added (Philo)
 import { useState, useEffect } from 'react';
 
 
@@ -13,9 +13,11 @@ import Ticket_icon from './assets/Ticket_icon.png';
 import back_btn from '../assets/back arrow.png';
 
 //barcode version
-function Upcoming_Event_card_details({ upcoming_event, onReportOrganizer }) {
+function Upcoming_Event_card_details({ upcoming_event, onReportOrganizer, onTicketCheckedIn }) {
     const [time, settime] = useState(0);
     const [Details, SetDetails] = useState(true);
+    const [isScanning, setIsScanning] = useState(false); //Philo
+    const [scanError, setScanError] = useState(""); //Philo
 
 
     useEffect(() => {
@@ -42,13 +44,32 @@ function Upcoming_Event_card_details({ upcoming_event, onReportOrganizer }) {
     const minutes = Math.floor((time / 60000) % 60);
 
 
-    //get qr code
-    const event = String(upcoming_event.event_id || upcoming_event.event_title || "");
-    const qr_code = Generate_QR(event);
-    console.log(qr_code);
+    //one-time QR code (Philo)
+    const isCheckedIn = upcoming_event.check_in_status === "Checked In" || Boolean(upcoming_event.qr_used);
+    const scanUrl = upcoming_event.qr_token
+        ? `${window.location.origin}/api/UserTicket/scan/${upcoming_event.qr_token}`
+        : "";
+    const qr_code = !isCheckedIn && scanUrl ? Generate_QR(scanUrl) : "";
+
+    async function handleScanQr(e) {
+        e.stopPropagation();
+        if (!upcoming_event.qr_token || isCheckedIn) return;
+        setIsScanning(true);
+        setScanError("");
+        const result = await Scan_Ticket_QR(upcoming_event.qr_token);
+        setIsScanning(false);
+        if (!result.ok) {
+            setScanError(result.error || "Could not check in ticket.");
+            if (result.status === 409) {
+                onTicketCheckedIn?.(upcoming_event.booking_id, result.checkInTime);
+            }
+            return;
+        }
+        onTicketCheckedIn?.(upcoming_event.booking_id, result.data?.checkInTime || "");
+    }
 
     return (
-        !Details ? <Upcoming_event_card upcoming_event={upcoming_event} onReportOrganizer={onReportOrganizer} />
+        !Details ? <Upcoming_event_card upcoming_event={upcoming_event} onReportOrganizer={onReportOrganizer} onTicketCheckedIn={onTicketCheckedIn} />
             :
             <div className='event_card' id="upcoming_event_card" onClick={() => {
                 SetDetails(false)
@@ -63,6 +84,9 @@ function Upcoming_Event_card_details({ upcoming_event, onReportOrganizer }) {
                         <h3>{upcoming_event.seat_type}</h3>
                     </div>
                     <h3>{upcoming_event.category}</h3>
+                    {upcoming_event.ticket_code && (
+                        <p className="ticket-code-label">Code: {upcoming_event.ticket_code}</p>
+                    )}
                     {/* Report organizer button (Philo) */}
                     <button
                         type="button"
@@ -75,7 +99,31 @@ function Upcoming_Event_card_details({ upcoming_event, onReportOrganizer }) {
                         Report Organizer
                     </button>
                     <div id="Days_left">
-                        <img id="qr" src={qr_code}></img>
+                        {/* One-time QR check-in block (Philo) */}
+                        {isCheckedIn ? (
+                            <div className="qr-used-box">
+                                <span className="qr-checked-in-badge">✓ Checked In</span>
+                                <small>
+                                    {upcoming_event.check_in_time
+                                        ? `Used at ${upcoming_event.check_in_time}`
+                                        : "One-time QR already used"}
+                                </small>
+                            </div>
+                        ) : (
+                            <div className="qr-panel" onClick={(e) => e.stopPropagation()}>
+                                {qr_code && <img id="qr" src={qr_code} alt="One-time ticket QR code" />}
+                                <small className="qr-note">Single-use QR • Scans once to check in</small>
+                                <button
+                                    type="button"
+                                    className="qr-scan-btn"
+                                    disabled={isScanning || !upcoming_event.qr_token}
+                                    onClick={handleScanQr}
+                                >
+                                    {isScanning ? "Checking in..." : "Scan / Check In"}
+                                </button>
+                                {scanError && <small className="qr-scan-error">{scanError}</small>}
+                            </div>
+                        )}
                         <div id="Days_left_frame">
                             {
                                 (() => {
@@ -95,7 +143,7 @@ function Upcoming_Event_card_details({ upcoming_event, onReportOrganizer }) {
 }
 
 //Creates card for an upcoming event
-function Upcoming_event_card({ upcoming_event, onReportOrganizer }) {
+function Upcoming_event_card({ upcoming_event, onReportOrganizer, onTicketCheckedIn }) {
     const [time, settime] = useState(0);
     const [Details, SetDetails] = useState(false);
     useEffect(() => {
@@ -121,8 +169,9 @@ function Upcoming_event_card({ upcoming_event, onReportOrganizer }) {
     const days = Math.floor(time / 86400000);
     const hours = Math.floor((time / 3600000) % 24);
     const minutes = Math.floor((time / 60000) % 60);
+    const isCheckedIn = upcoming_event.check_in_status === "Checked In" || Boolean(upcoming_event.qr_used);
     return (
-        Details ? <Upcoming_Event_card_details upcoming_event={upcoming_event} onReportOrganizer={onReportOrganizer} />
+        Details ? <Upcoming_Event_card_details upcoming_event={upcoming_event} onReportOrganizer={onReportOrganizer} onTicketCheckedIn={onTicketCheckedIn} />
             :
             <div className='event_card' id="upcoming_event_card" onClick={
                 () => {
@@ -140,6 +189,11 @@ function Upcoming_event_card({ upcoming_event, onReportOrganizer }) {
                         <h3>{upcoming_event.seat_type}</h3>
                     </div>
                     <h3>{upcoming_event.category}</h3>
+                    {isCheckedIn && (
+                        <span className="qr-checked-in-badge">
+                            ✓ Checked In{upcoming_event.check_in_time ? ` • ${upcoming_event.check_in_time}` : ""}
+                        </span>
+                    )}
                     {/* Report organizer button (Philo) */}
                     <button
                         type="button"
@@ -367,6 +421,18 @@ export default function UserTicket() {
         "Other"
     ];
 
+    function handleTicketCheckedIn(bookingId, checkInTime) {
+        setTickets((prev) =>
+            prev.map((t) =>
+                String(t.booking_id) === String(bookingId)
+                    ? { ...t, qr_used: true, check_in_status: "Checked In", check_in_time: checkInTime }
+                    : t
+            )
+        );
+        setReportSuccess("Ticket checked in! One-time QR code is now used.");
+        setTimeout(() => setReportSuccess(""), 3500);
+    }
+
     function openReportModal(ticket) {
         setReportTarget(ticket);
         setReportReason(ORGANIZER_REPORT_REASONS[0]);
@@ -486,7 +552,7 @@ export default function UserTicket() {
                 {
                     upcoming_events.map(event => {
                         if ((category_filter_upcoming == event.category || category_filter_upcoming == "All"))
-                            return <Upcoming_event_card key={event.event_id} upcoming_event={event} onReportOrganizer={openReportModal} />
+                            return <Upcoming_event_card key={event.booking_id || event.event_id} upcoming_event={event} onReportOrganizer={openReportModal} onTicketCheckedIn={handleTicketCheckedIn} />
                     })
                 }
 

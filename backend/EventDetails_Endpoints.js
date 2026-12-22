@@ -281,7 +281,9 @@ router.post('/:eventId/book', authenticateToken, async (req, res) => {
                 }
             ],
             checkInStatus: "Not Checked In",
-            checkInTime: ""
+            checkInTime: "",
+            qrToken: crypto.randomBytes(16).toString("hex"),
+            qrUsed: false
         });
 
         await booking.save();

@@ -99,7 +99,10 @@ const BookingsSchema = new mongoose.Schema({
     checkInTime: { type: String, default: "" },
     //flagging fields for OrganizerAnalytics (Philo)
     flaggedByOrganizer: { type: Boolean, default: false },
-    flagReason: { type: String, default: "" }
+    flagReason: { type: String, default: "" },
+    //one-time QR fields (Philo)
+    qrToken: { type: String, default: "" },
+    qrUsed: { type: Boolean, default: false }
 })
 
 //Reports Schema (Philo)

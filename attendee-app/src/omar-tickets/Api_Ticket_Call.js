@@ -51,13 +51,42 @@ export async function Rating(event_name,star_rating){
 
 //Note: Whoever is doing booking should do what I just did but store it in database of booking
 
-//TODO: Access Database instead of generating it on the spot for authentication reasons
-export function Generate_QR(events){
+//Generate one-time QR image URL (Philo)
+export function Generate_QR(data){
     try{
-        return `http://api.qrserver.com/v1/create-qr-code/?data=${events}&size=100x100`
+        return `https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(data)}&size=180x180`
     }
     catch(exception){
         console.log(exception);
+    }
+}
+
+//Scan one-time QR code to mark ticket Checked In in database (Philo)
+export async function Scan_Ticket_QR(qrToken) {
+    try {
+        const response = await fetch(`/api/UserTicket/scan/${encodeURIComponent(qrToken)}`, {
+            method: "POST",
+            headers: {
+                Accept: "application/json",
+            },
+        });
+
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            return {
+                ok: false,
+                status: response.status,
+                error: data?.error || `Scan failed (${response.status}).`,
+                checkInTime: data?.checkInTime || "",
+            };
+        }
+
+        return { ok: true, data, error: "" };
+    } catch {
+        return {
+            ok: false,
+            error: "Could not connect to the backend server.",
+        };
     }
 }
 
