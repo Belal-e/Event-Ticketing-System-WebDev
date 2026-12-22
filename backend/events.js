@@ -2,7 +2,7 @@ import express from 'express';
 import { Events } from './Database_Connection.js';
 import { authenticateToken } from './auth.js';
 const router = express.Router();
-router.use(express.json());
+router.use(express.json({ limit: '15mb' }));
 
 const summaryCache = new Map();
 

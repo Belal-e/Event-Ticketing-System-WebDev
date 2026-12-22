@@ -20,7 +20,7 @@ import EventDetailsRouter from './EventDetails_Endpoints.js'; //Philo
 import { organizerAnalyticsEventRouter, organizerAnalyticsBookingRouter } from './OrganizerAnalytics_Endpoints.js'; //Philo
 import OrganizerHome_Router from './organizerhome_Endpoints.js';
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: '15mb' }));
 app.use(cors());
 app.use('/UserTicket',UserTicket_Router); //router for UserTickets
 app.use('/auth',AuthRouter);
