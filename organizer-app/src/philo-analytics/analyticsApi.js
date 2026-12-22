@@ -1,5 +1,3 @@
-import defaultBanner from "./event-banner.jpg";
-
 export const DEFAULT_ORGANIZER = {
   name: "Organizer",
   role: "Organizer",
@@ -77,9 +75,7 @@ export function normalizeEvent(rawEvent) {
     displayDate: rawEvent.displayDate || formatDisplayDate(rawEvent.date),
     time: String(rawEvent.time || rawEvent.startTime || ""),
     location,
-    image:
-      String(rawEvent.image || rawEvent.poster || rawEvent.posterUrl || "").trim() ||
-      defaultBanner,
+    image: String(rawEvent.image || rawEvent.poster || rawEvent.posterUrl || "").trim(),
     currency: String(rawEvent.currency || "EGP"),
     status: String(rawEvent.status || "Upcoming"),
     trendText: String(rawEvent.trendText || "Live registrations"),

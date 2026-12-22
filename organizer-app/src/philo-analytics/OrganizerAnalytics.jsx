@@ -3,7 +3,6 @@ import { useLocation, useNavigate, useParams } from "react-router";
 import "../shared/global.css";
 import "./OrganizerAnalytics.css";
 import ticketyLogo from "../../../shared/imgs/Tickety logo.png";
-import defaultBanner from "./event-banner.jpg";
 import Navbar from "../shared/Components";
 import {
   DEFAULT_ORGANIZER,
@@ -441,7 +440,7 @@ export default function OrganizerAnalytics({
   const pageNumbers = buildPageNumbers(safePage, totalPages);
 
   const bannerSrc =
-    failedBannerSrc === eventData.image ? defaultBanner : eventData.image;
+    eventData.image && failedBannerSrc !== eventData.image ? eventData.image : "";
 
   return (
     <div className="oa-page">
@@ -451,12 +450,14 @@ export default function OrganizerAnalytics({
       <main className="oa-main">
         {/* Hero Event Banner */}
         <section className="oa-hero-banner">
-          <img
-            src={bannerSrc}
-            alt={eventData.title}
-            className="oa-hero-bg-img"
-            onError={() => setFailedBannerSrc(eventData.image)}
-          />
+          {bannerSrc && (
+            <img
+              src={bannerSrc}
+              alt={eventData.title}
+              className="oa-hero-bg-img"
+              onError={() => setFailedBannerSrc(eventData.image)}
+            />
+          )}
           <div className="oa-hero-overlay" />
           <div className="oa-hero-content">
             <h1 className="oa-hero-title">{eventData.title}</h1>
