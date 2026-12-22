@@ -2,7 +2,7 @@ import './UserTicket.css'
 import Navbar from '../shared/Components';
 import '../shared/global.css'
 import { useNavigate } from 'react-router';
-import { Load_Tickets, Rating, Generate_QR, Post_Comment, Report_Organizer, Scan_Ticket_QR } from './Api_Ticket_Call'; //Report_Organizer & Scan_Ticket_QR added (Philo)
+import { Load_Tickets, Rating, Generate_QR, Post_Comment, Report_Organizer } from './Api_Ticket_Call'; //Report_Organizer added (Philo)
 import { useState, useEffect } from 'react';
 
 
@@ -16,8 +16,6 @@ import back_btn from '../assets/back arrow.png';
 function Upcoming_Event_card_details({ upcoming_event, onReportOrganizer, onTicketCheckedIn }) {
     const [time, settime] = useState(0);
     const [Details, SetDetails] = useState(true);
-    const [isScanning, setIsScanning] = useState(false); //Philo
-    const [scanError, setScanError] = useState(""); //Philo
 
 
     useEffect(() => {
@@ -46,27 +44,28 @@ function Upcoming_Event_card_details({ upcoming_event, onReportOrganizer, onTick
 
     //one-time QR code (Philo)
     const isCheckedIn = upcoming_event.check_in_status === "Checked In" || Boolean(upcoming_event.qr_used);
-    const scanUrl = upcoming_event.qr_token
+    const scanUrl = upcoming_event.scan_url || (upcoming_event.qr_token
         ? `${window.location.origin}/api/UserTicket/scan/${upcoming_event.qr_token}`
-        : "";
+        : "");
     const qr_code = !isCheckedIn && scanUrl ? Generate_QR(scanUrl) : "";
 
-    async function handleScanQr(e) {
-        e.stopPropagation();
-        if (!upcoming_event.qr_token || isCheckedIn) return;
-        setIsScanning(true);
-        setScanError("");
-        const result = await Scan_Ticket_QR(upcoming_event.qr_token);
-        setIsScanning(false);
-        if (!result.ok) {
-            setScanError(result.error || "Could not check in ticket.");
-            if (result.status === 409) {
-                onTicketCheckedIn?.(upcoming_event.booking_id, result.checkInTime);
+    //Auto-refresh card when the QR code is scanned from a mobile phone (Philo)
+    useEffect(() => {
+        if (isCheckedIn || !upcoming_event.qr_token) return undefined;
+        const interval = setInterval(async () => {
+            try {
+                const res = await fetch(`/api/UserTicket/qr-status/${encodeURIComponent(upcoming_event.qr_token)}`);
+                if (!res.ok) return;
+                const status = await res.json();
+                if (status.qrUsed || status.checkInStatus === "Checked In") {
+                    onTicketCheckedIn?.(upcoming_event.booking_id, status.checkInTime || "");
+                }
+            } catch {
+                // ignore transient network error while polling
             }
-            return;
-        }
-        onTicketCheckedIn?.(upcoming_event.booking_id, result.data?.checkInTime || "");
-    }
+        }, 3000);
+        return () => clearInterval(interval);
+    }, [isCheckedIn, upcoming_event.qr_token, upcoming_event.booking_id, onTicketCheckedIn]);
 
     return (
         !Details ? <Upcoming_event_card upcoming_event={upcoming_event} onReportOrganizer={onReportOrganizer} onTicketCheckedIn={onTicketCheckedIn} />
@@ -112,16 +111,7 @@ function Upcoming_Event_card_details({ upcoming_event, onReportOrganizer, onTick
                         ) : (
                             <div className="qr-panel" onClick={(e) => e.stopPropagation()}>
                                 {qr_code && <img id="qr" src={qr_code} alt="One-time ticket QR code" />}
-                                <small className="qr-note">Single-use QR • Scans once to check in</small>
-                                <button
-                                    type="button"
-                                    className="qr-scan-btn"
-                                    disabled={isScanning || !upcoming_event.qr_token}
-                                    onClick={handleScanQr}
-                                >
-                                    {isScanning ? "Checking in..." : "Scan / Check In"}
-                                </button>
-                                {scanError && <small className="qr-scan-error">{scanError}</small>}
+                                <small className="qr-note">Single-use QR • Scan with phone camera to check in</small>
                             </div>
                         )}
                         <div id="Days_left_frame">

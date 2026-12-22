@@ -1,10 +1,27 @@
 import express from 'express'
 import crypto from 'crypto' //Philo
+import os from 'os' //Philo
 import { authenticateToken } from './auth.js'
 const router = express.Router();
 router.use(express.json());
 
 import { Users, Events, Bookings, Reports } from './Database_Connection.js'; //Reports added (Philo)
+
+//detect laptop LAN IP so mobile phones on the same Wi-Fi can scan QR codes (Philo)
+function getBackendPublicUrl() {
+    if (process.env.PUBLIC_BACKEND_URL) {
+        return process.env.PUBLIC_BACKEND_URL.replace(/\/+$/, "");
+    }
+    const nets = os.networkInterfaces();
+    for (const addrs of Object.values(nets)) {
+        for (const addr of addrs || []) {
+            if (addr.family === "IPv4" && !addr.internal) {
+                return `http://${addr.address}:3000`;
+            }
+        }
+    }
+    return "http://localhost:3000";
+}
 
 //========================================================Api Calls for User_Tickets======================================================================
 
@@ -56,6 +73,7 @@ router.get("/", authenticateToken, async (req, res) => {
                         ticket_code: booking.ticketCode || "",
                         qr_token: booking.qrToken,
                         qr_used: Boolean(booking.qrUsed),
+                        scan_url: `${getBackendPublicUrl()}/UserTicket/scan/${booking.qrToken}`,
                         check_in_status: booking.checkInStatus || "Not Checked In",
                         check_in_time: booking.checkInTime || "",
                         event_id: event._id,
@@ -83,6 +101,7 @@ router.get("/", authenticateToken, async (req, res) => {
                     ticket_code: booking.ticketCode || "",
                     qr_token: booking.qrToken,
                     qr_used: Boolean(booking.qrUsed),
+                    scan_url: `${getBackendPublicUrl()}/UserTicket/scan/${booking.qrToken}`,
                     check_in_status: booking.checkInStatus || "Not Checked In",
                     check_in_time: booking.checkInTime || "",
                     event_id: event._id,
@@ -255,6 +274,30 @@ async function handleQrScan(req, res) {
 
 router.get("/scan/:qrToken", handleQrScan);
 router.post("/scan/:qrToken", handleQrScan);
+
+//Poll QR check-in status so My Tickets updates right after phone scans (Philo)
+router.get("/qr-status/:qrToken", async (req, res) => {
+    try {
+        const qrToken = typeof req.params.qrToken === "string" ? req.params.qrToken.trim() : "";
+        if (!qrToken) {
+            return res.status(400).json({ error: "Missing QR token." });
+        }
+        const booking = await Bookings.findOne({ qrToken })
+            .select("qrUsed checkInStatus checkInTime")
+            .lean();
+        if (!booking) {
+            return res.status(404).json({ error: "Ticket not found." });
+        }
+        return res.json({
+            qrUsed: Boolean(booking.qrUsed),
+            checkInStatus: booking.checkInStatus || "Not Checked In",
+            checkInTime: booking.checkInTime || ""
+        });
+    } catch (exception) {
+        console.log("QR status error:", exception);
+        return res.status(500).json({ error: "Failed to check QR status." });
+    }
+});
 
 //Used to update rating of a ticket
 // /UserTicket/:event_title

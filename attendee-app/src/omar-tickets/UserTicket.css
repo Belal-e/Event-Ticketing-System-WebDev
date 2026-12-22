@@ -397,29 +397,6 @@ Star style
     color: #6b6670;
 }
 
-.qr-scan-btn {
-    padding: 6px 14px;
-    border-radius: 999px;
-    border: none;
-    background: linear-gradient(135deg, var(--color-bright-pink), var(--color-deep-purple));
-    color: #ffffff;
-    font-family: "Google Sans Flex", sans-serif;
-    font-size: 0.8rem;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.qr-scan-btn:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-}
-
-.qr-scan-error {
-    color: #b42318;
-    font-size: 0.75rem;
-    font-weight: 600;
-}
-
 .qr-used-box {
     display: flex;
     flex-direction: column;
