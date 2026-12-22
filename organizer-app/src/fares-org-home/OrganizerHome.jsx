@@ -4,8 +4,6 @@ import "../shared/global.css";
 import "./OrganizerHome.css";
 import Navbar from "../shared/Components";
 
-import {useEffect, useState} from "react";
-
 function HeroBanner({ companyName, companyLogo, onOpenCategory, numEvents, numAttendees }) {
   return (
     <section className="hero-card">
@@ -20,7 +18,7 @@ function HeroBanner({ companyName, companyLogo, onOpenCategory, numEvents, numAt
       <div className="hero-right">
         <h1>{numEvents} events</h1>
         <h1>{numAttendees} tickets booked</h1>
-        <button className="cat-btn" onClick={() => navigate("/analytics")}>
+        <button className="cat-btn" onClick={() => onOpenCategory("statistics")}>
           <span>Statistics</span>
           <span>📊</span>
         </button>
@@ -94,38 +92,16 @@ export default function OrganizerHome() {
       .then((result) => { if (result) setData(result); })
       .catch((err) => console.error("Failed to fetch organizer events:", err));
   }, [navigate]);
-  const [sections, setSections] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [user, setUser] = useState(null);
 
-// useEffect(() => {
-//   fetch("http://localhost:3000/organizer-homepage")
-//     .then((res) => {
-//       if (!res.ok) throw new Error("Server error");
-//       return res.json();
-//     })
-//     .then((data) => setSections(data))
-//     .catch((err) => console.error("Failed to fetch home events:", err))
-//     .finally(() => setLoading(false));
-
-//   const token = localStorage.getItem("token");
-//     if (token) {
-//       fetch("http://localhost:3000/organizer-homepage/me", {
-//         headers: { Authorization: `Bearer ${token}` },
-//       })
-//         .then((res) => {
-//           if (res.status === 401 || res.status === 403) {
-//             localStorage.removeItem("token");
-//             return null;
-//           }
-//           return res.ok ? res.json() : null;
-//         })
-//         .then((data) => {
-//           if (data) setUser(data);
-//         })
-//         .catch((err) => console.error("Failed to fetch user:", err));
-//     }
-// }, []);
+  useEffect(() => {
+    fetch("http://localhost:3000/attendee-homepage/me", {
+      headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(setUser)
+      .catch((err) => console.error("Failed to fetch user:", err));
+  }, []);
 
   function handlePastEvents(category) {
     navigate('/events/all?period=past')
@@ -205,10 +181,11 @@ export default function OrganizerHome() {
 
       <main className="content-container">
         <HeroBanner
-          companyName="{user?.firstName}"
-          numEvents="{data.numEvents}"
-          numAttendees="{data.ticketsBooked}"
-          onOpenCategory={handleOpenEvents}
+          companyName={user?.firstName}
+          companyLogo={avatarUrl}
+          numEvents={data.numEvents}
+          numAttendees={data.ticketsBooked}
+          onOpenCategory={() => navigate("/analytics")}
         />
 
        {/* {loading ? (
@@ -218,7 +195,7 @@ export default function OrganizerHome() {
             <CategorySection
               key={section.id}
               section={section}
-              onViewAll={() => handleOpenEvents(section.id)}
+              onViewAll={section.id === "prevev" ? handlePastEvents : handleOpenEvents}
               onAdd={() => handleNewEvent()}
               visibleAdd={section.id === 'activeev'}
               onEdit={handleEditEvent}
