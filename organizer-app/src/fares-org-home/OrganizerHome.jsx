@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import "../shared/global.css";
 import "./OrganizerHome.css";
@@ -73,7 +74,6 @@ function CategorySection({ section, onViewAll, onAdd, visibleAdd , onEdit, onDel
     </section>
   );
 }
-
 
 export default function OrganizerHome() {
   const navigate = useNavigate();

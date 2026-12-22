@@ -32,6 +32,8 @@ app.use('/attendee-homepage', AttendeeHome_Router)
 app.use('/organizer-homepage', OrganizerHome_Router);
 
 
+app.use('/organizer-homepage', OrganizerHome_Router);
+
 app.listen(3000, () => {
     console.log("Server listening on http://localhost:3000");
     Database_Connect();
